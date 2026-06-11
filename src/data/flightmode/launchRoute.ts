@@ -37,11 +37,19 @@ function flyNodes(): PathNodeData[] {
   return nodes;
 }
 
+// Edit-Mode scoping: the fly-around route is a normal POLI editable path (PATH_SEED). It lives in this synthetic
+// area so PathDebugLayer shows its draggable node handles only inside the LaunchScene (not in rescue_hq).
+export const FLY_AROUND_AREA = 'flightmode_launch';
+export const FLY_AROUND_PATH_ID = 'flightmode_fly_around';
+
+const FLY_AROUND_NODES = flyNodes();
+
 export const FLY_AROUND_PATH: PathDefinition = {
-  id: 'flightmode_fly_around',
+  id: FLY_AROUND_PATH_ID,
   name: 'Base Fly-Around',
-  nodeIds: [],
-  nodes: flyNodes(),
+  areaId: FLY_AROUND_AREA,
+  nodeIds: FLY_AROUND_NODES.map((n) => n.id),
+  nodes: FLY_AROUND_NODES,
   curveType: 'catmullRom',
   closed: true,
   defaultSpeed: FLY_CRUISE_SPEED,

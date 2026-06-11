@@ -1,16 +1,19 @@
 import { FollowCamera } from '../camera/FollowCamera';
 import { useFlightModeStore } from '../../stores/flightModeStore';
+import { useUiStore } from '../../stores/uiStore';
 import { CORE_TEAM } from '../../data/characters/coreTeam';
+import { PathDebugLayer } from '../poli/PathDebugLayer';
 import { LaunchController } from './LaunchController';
 import { FlightCraft } from './FlightCraft';
 import { FlightExhaustLayer } from './FlightExhaustLayer';
-import { LIFT_Y1, TUNNEL_LEN, TUNNEL_RADIUS, TUNNEL_RINGS } from '../../data/flightmode/launchRoute';
+import { LIFT_Y1, TUNNEL_LEN, TUNNEL_RADIUS, TUNNEL_RINGS, FLY_AROUND_AREA } from '../../data/flightmode/launchRoute';
 
 // The launch sequence world (phases 'launch' + 'flyaround'): a self-lit sky (no postprocessing), a base launch
 // pad, a glowing sprint tunnel, the chosen craft auto-driven by LaunchController, an exhaust trail, and the
 // reused third-person FollowCamera. Rendered by App instead of <Scene/> during the launch phases.
 export const LaunchScene = () => {
   const selId = useFlightModeStore((s) => s.selectedCharacterId);
+  const editMode = useUiStore((s) => s.editMode);
   const craftColor = CORE_TEAM.find((c) => c.id === selId)?.color ?? '#bfe9ff';
 
   return (
@@ -44,6 +47,10 @@ export const LaunchScene = () => {
       <LaunchController />
       <FlightCraft />
       <FlightExhaustLayer color={craftColor} />
+
+      {/* Edit Mode (F1 during the launch flow): drag the fly-around route's node handles; the craft parks on
+          the route start and the curve rebuilds live. */}
+      {editMode && <PathDebugLayer areaId={FLY_AROUND_AREA} />}
 
       <FollowCamera />
     </>

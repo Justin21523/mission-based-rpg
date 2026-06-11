@@ -1,5 +1,6 @@
 import type { PathDefinition, PathNodeData } from '../../types/path';
 import type { BoostPadConfig } from '../../types/boostPad';
+import { FLY_AROUND_PATH } from '../flightmode/launchRoute';
 
 // Phase B — test content for the BoostPad + PathFollow systems, seeded into the starting area (rescue_hq):
 // one STRAIGHT path and one CURVED path, each fronted by a BoostPad that flings the player onto it. Editors
@@ -77,6 +78,9 @@ export const PATH_SEED: PathDefinition[] = [
     entryNodeIds: ['mainroad_0'],
     exitNodeIds: ['mainroad_4'],
   },
+  // Onboarding base fly-around route (its own synthetic area 'flightmode_launch'). Editable like any path:
+  // F1 in the LaunchScene shows draggable node handles via PathDebugLayer; LaunchController reads it live.
+  FLY_AROUND_PATH,
 ];
 
 export const BOOST_PAD_SEED: BoostPadConfig[] = [
