@@ -14,8 +14,8 @@ export function enterPoliWorld(): void {
   useFlightModeStore.getState().to('done');
 }
 
-// Leave the hangar via the launch flow. Batch B hands straight to the world; Batch C inserts the launch
-// tunnel + base fly-around between here and the world.
+// Leave the hangar via the launch flow → the lift + sprint tunnel + base fly-around sequence (LaunchScene),
+// which hands off to the world when the player presses "Enter town".
 export function launchFromHangar(): void {
-  enterPoliWorld();
+  useFlightModeStore.getState().to('launch');
 }

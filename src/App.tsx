@@ -47,6 +47,8 @@ import { ScreenFade } from './ui/ScreenFade';
 import { useFlightModeStore } from './stores/flightModeStore';
 import { CharacterSelectScreen } from './ui/flightmode/CharacterSelectScreen';
 import { HangarHud } from './ui/flightmode/HangarHud';
+import { FlightHud } from './ui/flightmode/FlightHud';
+import { LaunchScene } from './game/flightmode/LaunchScene';
 import { useRescueOperationStore } from './stores/rescueOperationStore';
 import { useJinResearchStore } from './stores/jinResearchStore';
 import { initEditorUndo, editorUndo, editorRedo } from './stores/editorUndoStore';
@@ -74,7 +76,8 @@ const PlayerPosDebug = () => {
 export const App = () => {
   const editMode = useUiStore((s) => s.editMode);
   const editorHubOpen = useUiStore((s) => s.editorHubOpen);
-  const onboardingPhase = useFlightModeStore((s) => s.phase); // opening flow: select → hangar → (launch/flyaround) → done
+  const onboardingPhase = useFlightModeStore((s) => s.phase); // opening flow: select → hangar → launch → flyaround → done
+  const inLaunch = onboardingPhase === 'launch' || onboardingPhase === 'flyaround';
   const inBattle = useBattleStore((s) => s.isActive);
   const inActivity = useActivityStore((s) => s.isActive);
   const isRescueActive = useRescueOperationStore((s) => s.isActive);
@@ -153,6 +156,7 @@ export const App = () => {
     <div className="fixed inset-0 bg-gray-900">
       {!editMode && onboardingPhase === 'select' && <CharacterSelectScreen />}
       {!editMode && onboardingPhase === 'hangar' && <HangarHud />}
+      {!editMode && onboardingPhase === 'flyaround' && <FlightHud />}
       <InteractionHandler />
       <QuestTrackerController />
       <PoliSystemBoot />
@@ -166,7 +170,7 @@ export const App = () => {
       {!editMode && !inBattle && !inActivity && !isRescueActive && <QuestTracker />}
       {/* Bottom toolbar (map / quests / items / stats / settings / saves / hints + radar) — always available in
           play mode, even during an activity / rescue / yokai hunt, so the map & tools never vanish. */}
-      {!editMode && <PlayToolbar />}
+      {!editMode && !inLaunch && <PlayToolbar />}
       {!editMode && !inBattle && !inActivity && !isRescueActive && <ToolBeltHud />}
       {!editMode && !inBattle && !inActivity && !isRescueActive && <LicenseBadge />}
       {!editMode && <OnboardingHud />}
@@ -203,7 +207,7 @@ export const App = () => {
             usePbrPatchEditStore.getState().select(null);
           }}
         >
-          <Scene />
+          {inLaunch ? <LaunchScene /> : <Scene />}
         </Canvas>
       </CanvasErrorBoundary>
     </div>
