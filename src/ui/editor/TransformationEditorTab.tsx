@@ -2,6 +2,9 @@ import { useEffect } from 'react';
 import { inp, lbl, Field, Check, csv, parseCsv } from './editorShared';
 import { useEditorTransformationStore, newTransformationId } from '../../stores/editorTransformationStore';
 import { useTransformationPreviewStore } from '../../stores/transformationPreviewStore';
+import { useSceneEditStore } from '../../stores/sceneEditStore';
+import { bakeSlots } from '../../game/transformation/transformationSlotEdit';
+import { transformModelSlotKey } from '../../game/transformation/transformPartKey';
 import {
   TRANSFORMATION_STAGE_TYPES, CAMERA_SHOT_TYPES, EFFECT_TYPES, MODEL_SLOTS, TRANSFORMATION_MODES,
 } from '../../types/game/transformation';
@@ -56,6 +59,20 @@ export const TransformationEditorTab = () => {
   const setShot = (i: number, p: Partial<TransformationCameraShot>) => patch({ cameraShots: def.cameraShots.map((s, idx) => (idx === i ? { ...s, ...p } : s)) });
   const setFx = (i: number, p: Partial<TransformationEffectTrack>) => patch({ effectTracks: def.effectTracks.map((s, idx) => (idx === i ? { ...s, ...p } : s)) });
 
+  // Bake the slot-gizmo drags (paused/at-rest: drag the vehicle/robot models with the gizmo) into the timeline.
+  const bakePlacement = () => {
+    const res = bakeSlots(def, useSceneEditStore.getState().overrides);
+    if (!res) return;
+    store.update(def.id, { modelSlotOffsets: res.modelSlotOffsets });
+    const setOv = useSceneEditStore.getState().setOverride;
+    for (const k of res.clearKeys) setOv(k, { position: undefined, rotation: undefined, scale: undefined });
+  };
+  const resetPlacement = () => {
+    store.update(def.id, { modelSlotOffsets: {} });
+    const setOv = useSceneEditStore.getState().setOverride;
+    for (const slot of ['plane', 'robot'] as const) setOv(transformModelSlotKey(def.id, slot), { position: undefined, rotation: undefined, scale: undefined });
+  };
+
   return (
     <div className="flex flex-col gap-3 p-1 text-xs text-slate-200">
       {/* timeline bar */}
@@ -79,7 +96,15 @@ export const TransformationEditorTab = () => {
           </div>
         </div>
         <input type="range" min={0} max={def.totalDurationSec} step={0.05} value={Math.min(preview.time, def.totalDurationSec)} onChange={(e) => preview.scrub(Number(e.target.value))} className="w-full accent-sky-500" />
-        <div className="text-[10px] text-slate-500">t = {preview.time.toFixed(2)} / {def.totalDurationSec}s</div>
+        <div className="text-[10px] text-slate-500">t = {preview.time.toFixed(2)} / {def.totalDurationSec}s · Play = cinematic camera; paused = drag the model gizmos</div>
+      </div>
+
+      {/* model placement (gizmo) — paused/at rest, click a model + drag the W/E/R gizmo, then Bake */}
+      <div className="flex items-center gap-2 rounded border border-slate-800 bg-slate-950/40 p-2">
+        <span className={lbl}>Model placement</span>
+        <button onClick={bakePlacement} className="rounded bg-emerald-700 px-2 py-1 text-[11px] text-white hover:bg-emerald-600">Bake gizmo → offsets</button>
+        <button onClick={resetPlacement} className="rounded bg-slate-700 px-2 py-1 text-[11px] hover:bg-slate-600">Reset</button>
+        <span className="text-[10px] text-slate-500">Pause, click a model, drag the gizmo, then Bake.</span>
       </div>
 
       {/* definition */}

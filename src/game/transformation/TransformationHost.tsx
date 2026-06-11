@@ -31,10 +31,10 @@ export const TransformationHost = () => {
     const p = usePlayerStore.getState().position;
     return p ? [p.x, p.y - GROUND_OFFSET, p.z] : [0, 0, 0];
   }, []);
+  // Use the authored/editable timeline (first in the store) so Edit-Mode edits drive the G showcase.
+  const def = useMemo(() => getEditorTransformations()[0] ?? DEFAULT_TRANSFORMATION, []);
 
   useEffect(() => {
-    // Use the authored/editable timeline (first in the store) so Edit-Mode edits drive the G showcase.
-    const def = getEditorTransformations()[0] ?? DEFAULT_TRANSFORMATION;
     const tf = useTransformStore.getState();
     const base = CORE_TEAM.find((c) => c.id === tf.charId);
     const override = useEditorPoliCharacterStore.getState().overrides[tf.charId];
@@ -65,7 +65,7 @@ export const TransformationHost = () => {
       keys.current = {};
       resetTransformationRuntime();
     };
-  }, [mode, anchor]);
+  }, [mode, anchor, def]);
 
   useFrame((_, dtRaw) => {
     const r = runner.current;
@@ -92,9 +92,9 @@ export const TransformationHost = () => {
 
   return (
     <>
-      <TransformationBackdrop backdropColor={txFrame.def?.backdropColor} glowColor={txFrame.def?.particleColor} />
+      <TransformationBackdrop backdropColor={def.backdropColor} glowColor={def.particleColor} />
       <group position={anchor}>
-        <TransformationCharacterPresenter />
+        <TransformationCharacterPresenter def={def} />
         <TransformationEffects />
       </group>
       <TransformationCameraController />

@@ -6,6 +6,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useUiStore } from '../../stores/uiStore';
 import { useTransformShowStore } from '../../stores/transformShowStore';
+import { useTransformationPreviewStore } from '../../stores/transformationPreviewStore';
 import { useTerrainBrushStore } from '../../stores/terrainBrushStore';
 import { editorSpawn } from '../../stores/sceneEditStore';
 import { cameraFocus } from '../edit/cameraFocus';
@@ -45,6 +46,8 @@ export const FollowCamera = () => {
   // component (and OrbitControls) every frame inside the R3F loop, causing jank/apparent freezes.
   // Read it via getState() inside useFrame instead.
   const editMode = useUiStore((s) => s.editMode);
+  // Edit-mode transformation PREVIEW playback drives a cinematic camera → disable OrbitControls so they don't fight.
+  const editCinematic = useTransformationPreviewStore((s) => s.playing && s.timelineId != null);
   const terrainTool = useTerrainBrushStore((s) => s.tool);
   const terrainShiftHeld = useTerrainBrushStore((s) => s.shiftHeld);
   const gl = useThree((s) => s.gl);
@@ -95,6 +98,8 @@ export const FollowCamera = () => {
 
   useFrame((state, delta) => {
     if (editMode) {
+      // Transformation preview is playing → the cinematic controller owns the camera; don't fight it.
+      if (useTransformationPreviewStore.getState().playing && useTransformationPreviewStore.getState().timelineId != null) return;
       // OrbitControls owns the camera; mirror its focus for the Add-Model palette + honour 🎯 focus requests.
       const c = controlsRef.current;
       if (c) {
@@ -143,9 +148,10 @@ export const FollowCamera = () => {
     <OrbitControls
       ref={controlsRef}
       makeDefault
-      // Only active in Edit Mode; in play mode the follow logic above drives the camera.
-      enabled={editMode}
-      enablePan={editMode}
+      // Only active in Edit Mode; in play mode the follow logic above drives the camera. Disabled while the
+      // transformation preview plays so the cinematic controller owns the camera.
+      enabled={editMode && !editCinematic}
+      enablePan={editMode && !editCinematic}
       enableRotate={!(editMode && terrainTool !== 'none') || terrainShiftHeld}
       minDistance={0.5}
       maxDistance={Infinity}
