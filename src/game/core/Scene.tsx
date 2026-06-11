@@ -22,6 +22,7 @@ import { KillFxLayer } from '../player/KillFxLayer';
 import { SummonLayer } from '../poli/SummonLayer';
 import { AfterimageLayer } from '../player/AfterimageLayer';
 import { TransformationHost } from '../transformation/TransformationHost';
+import { TransformationEditPreview } from '../transformation/TransformationEditPreview';
 import { useTransformShowStore } from '../../stores/transformShowStore';
 
 // Kit — the 3D scene: ambience (day/night or flat-bright edit lighting + sky backdrop), the current
@@ -77,6 +78,8 @@ export const Scene = () => {
 
       {/* Staged in-world transformation showcase (G) — director + presenter + effects + cinematic camera. */}
       {!editMode && txActive && <TransformationHost />}
+      {/* Edit-Mode live preview of the selected timeline (🔁 Transform tab) — no camera takeover. */}
+      {editMode && <TransformationEditPreview />}
 
       <FollowCamera />
       {editMode && <SceneEditorGizmo />}

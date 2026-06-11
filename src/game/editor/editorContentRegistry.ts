@@ -17,6 +17,7 @@ import { useEditorLayoutStore } from '../../stores/editorLayoutStore';
 import { useEditorCollectibleStore } from '../../stores/editorCollectibleStore';
 import { useEditorPortalStore } from '../../stores/editorPortalStore';
 import { useEditorPathStore } from '../../stores/editorPathStore';
+import { useEditorTransformationStore } from '../../stores/editorTransformationStore';
 import { useEditorBoostPadStore } from '../../stores/editorBoostPadStore';
 import { useEditorCollisionStore } from '../../stores/editorCollisionStore';
 import { useEditorAnimationStore } from '../../stores/editorAnimationStore';
@@ -197,6 +198,14 @@ export const EDITOR_CONTENT_DOMAINS: EditorContentDomain[] = [
     deserialize: (data) => { if (isObj(data)) useEditorPathStore.getState().importState(data as never); },
     clear: () => useEditorPathStore.getState().reset(),
     summary: () => `${useEditorPathStore.getState().paths.length} paths`,
+  },
+  {
+    id: 'editorTransformation',
+    label: 'Transformations',
+    serialize: () => ({ items: useEditorTransformationStore.getState().items }),
+    deserialize: (data) => { if (isObj(data)) useEditorTransformationStore.getState().importState(data as never); },
+    clear: () => useEditorTransformationStore.getState().reset(),
+    summary: () => `${useEditorTransformationStore.getState().items.length} timelines`,
   },
   {
     id: 'editorBoostPad',

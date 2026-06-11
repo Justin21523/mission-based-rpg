@@ -7,6 +7,7 @@ import { usePlayerStore } from '../../stores/playerStore';
 import { useTransformShowStore } from '../../stores/transformShowStore';
 import { TransformationTimelineRunner } from './TransformationTimelineRunner';
 import { txFrame, useTxVersion, resetTransformationRuntime } from './transformationRuntime';
+import { getEditorTransformations } from '../../stores/editorTransformationStore';
 import { DEFAULT_TRANSFORMATION } from '../../data/transformations';
 import { TransformationBackdrop } from './TransformationBackdrop';
 import { TransformationCharacterPresenter } from './TransformationCharacterPresenter';
@@ -32,7 +33,8 @@ export const TransformationHost = () => {
   }, []);
 
   useEffect(() => {
-    const def = DEFAULT_TRANSFORMATION;
+    // Use the authored/editable timeline (first in the store) so Edit-Mode edits drive the G showcase.
+    const def = getEditorTransformations()[0] ?? DEFAULT_TRANSFORMATION;
     const tf = useTransformStore.getState();
     const base = CORE_TEAM.find((c) => c.id === tf.charId);
     const override = useEditorPoliCharacterStore.getState().overrides[tf.charId];
