@@ -6,6 +6,7 @@ import { usePlayerStore } from '../../stores/playerStore';
 import { useUiStore } from '../../stores/uiStore';
 import { useSceneEditStore } from '../../stores/sceneEditStore';
 import { useTransformStore } from '../../stores/transformStore';
+import { useTransformShowStore } from '../../stores/transformShowStore';
 import { getMergedPoliCharacter } from '../../stores/editorPoliCharacterStore';
 import { CORE_TEAM } from '../../data/characters/coreTeam';
 import { objKey } from '../edit/sceneEditMerge';
@@ -85,8 +86,12 @@ export const Player = () => {
     const down = (e: KeyboardEvent) => {
       // Handled via getState so Player never re-renders on these (PlayerMesh subscribes and swaps
       // which model is visible; the smoke + cover window conceal the swap).
-      if (e.code === 'KeyT' && !e.repeat) { // transform vehicle⇄robot
+      if (e.code === 'KeyT' && !e.repeat) { // transform vehicle⇄robot (instant)
         if (!useUiStore.getState().editMode) useTransformStore.getState().toggleForm();
+        return;
+      }
+      if (e.code === 'KeyG' && !e.repeat) { // staged transformation showcase (timeline + effects + cinematic cam)
+        if (!useUiStore.getState().editMode && !useTransformShowStore.getState().active) useTransformShowStore.getState().start('full');
         return;
       }
       if (e.code === 'KeyC' && !e.repeat) { // cycle the 4 main characters
@@ -206,6 +211,14 @@ export const Player = () => {
       return;
     }
     wasEdit.current = false;
+
+    // Staged transformation showcase active: suspend control + hide the live mesh (the staged presenter shows
+    // instead at the player's spot; the cinematic camera takes over). On finish, normal play resumes.
+    if (useTransformShowStore.getState().active) {
+      b.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      if (visualRef.current) visualRef.current.visible = false;
+      return;
+    }
 
     // First-frame settle for the fresh game start (no spawnRequest / no override fired) — settle onto the
     // ground at the player's current spot so the initial HQ spawn never starts under the terrain.

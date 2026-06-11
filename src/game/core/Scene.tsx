@@ -21,6 +21,8 @@ import { SuperAbilityFx } from '../player/SuperAbilityFx';
 import { KillFxLayer } from '../player/KillFxLayer';
 import { SummonLayer } from '../poli/SummonLayer';
 import { AfterimageLayer } from '../player/AfterimageLayer';
+import { TransformationHost } from '../transformation/TransformationHost';
+import { useTransformShowStore } from '../../stores/transformShowStore';
 
 // Kit — the 3D scene: ambience (day/night or flat-bright edit lighting + sky backdrop), the current
 // area (ground + set-pieces + travel gates via AreaRenderer), weather/biome particles, the player, and
@@ -34,6 +36,7 @@ const AdaptiveDpr = () => {
 
 export const Scene = () => {
   const editMode = useUiStore((s) => s.editMode);
+  const txActive = useTransformShowStore((s) => s.active);
   const areaId = usePlayerStore((s) => s.currentAreaId);
   // Subscribe so the world reacts to environment edits.
   useEditorEnvironmentStore((s) => s.overrides);
@@ -71,6 +74,9 @@ export const Scene = () => {
           <AfterimageLayer />
         </>
       )}
+
+      {/* Staged in-world transformation showcase (G) — director + presenter + effects + cinematic camera. */}
+      {!editMode && txActive && <TransformationHost />}
 
       <FollowCamera />
       {editMode && <SceneEditorGizmo />}

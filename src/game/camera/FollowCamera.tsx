@@ -5,6 +5,7 @@ import { MOUSE, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useUiStore } from '../../stores/uiStore';
+import { useTransformShowStore } from '../../stores/transformShowStore';
 import { useTerrainBrushStore } from '../../stores/terrainBrushStore';
 import { editorSpawn } from '../../stores/sceneEditStore';
 import { cameraFocus } from '../edit/cameraFocus';
@@ -109,6 +110,8 @@ export const FollowCamera = () => {
       }
       return;
     }
+    // Yield the camera to the cinematic transformation controller while a staged transform plays.
+    if (useTransformShowStore.getState().active) return;
     const playerPosition = usePlayerStore.getState().position;
     if (!playerPosition) return;
 
