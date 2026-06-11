@@ -46,6 +46,7 @@ import { ShopPanel } from './ui/ShopPanel';
 import { ScreenFade } from './ui/ScreenFade';
 import { useFlightModeStore } from './stores/flightModeStore';
 import { CharacterSelectScreen } from './ui/flightmode/CharacterSelectScreen';
+import { HangarHud } from './ui/flightmode/HangarHud';
 import { useRescueOperationStore } from './stores/rescueOperationStore';
 import { useJinResearchStore } from './stores/jinResearchStore';
 import { initEditorUndo, editorUndo, editorRedo } from './stores/editorUndoStore';
@@ -73,7 +74,7 @@ const PlayerPosDebug = () => {
 export const App = () => {
   const editMode = useUiStore((s) => s.editMode);
   const editorHubOpen = useUiStore((s) => s.editorHubOpen);
-  const onboarding = useFlightModeStore((s) => s.phase !== 'done'); // opening flow: character select (→ hangar/launch later)
+  const onboardingPhase = useFlightModeStore((s) => s.phase); // opening flow: select → hangar → (launch/flyaround) → done
   const inBattle = useBattleStore((s) => s.isActive);
   const inActivity = useActivityStore((s) => s.isActive);
   const isRescueActive = useRescueOperationStore((s) => s.isActive);
@@ -150,7 +151,8 @@ export const App = () => {
 
   return (
     <div className="fixed inset-0 bg-gray-900">
-      {!editMode && onboarding && <CharacterSelectScreen />}
+      {!editMode && onboardingPhase === 'select' && <CharacterSelectScreen />}
+      {!editMode && onboardingPhase === 'hangar' && <HangarHud />}
       <InteractionHandler />
       <QuestTrackerController />
       <PoliSystemBoot />

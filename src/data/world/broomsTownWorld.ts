@@ -12,6 +12,11 @@ const SIZE = 40; // playable half-extent per area; edges sit at ±40 (editable i
 // Edges form a reciprocal grid (north=-z, south=+z, east=+x, west=-x). Walking off an edge with a
 // neighbour transitions there; connectedAreaIds is derived from edges by getAllAreas().
 export const BROOMS_TOWN_WORLD_AREAS: WorldArea[] = [
+  // 室內機庫 Indoor hangar — the small interior the game OPENS in (onboarding). Marked indoor (fixed interior
+  // light, no sky/weather), small half-extent, enclosed (no edges): you leave it only via the launch flow.
+  // Furnished with POLI's own interior GLBs in sceneSetPieces (rescue command center / vehicle platform).
+  { id: 'area_hq_interior', name: 'HQ Hangar', districtId: 'district_general', biome: 'indoor', indoor: true, size: 14, autoExpand: false, spawnPoint: { x: 0, y: 1.5, z: 6 }, edges: {} },
+
   // 一般區 General
   { id: 'rescue_hq', name: 'Rescue HQ', districtId: 'district_general', biome: 'campus', size: SIZE, spawnPoint: SPAWN, edges: { east: 'main_road', south: 'central_plaza' } },
   { id: 'central_plaza', name: 'Central Plaza', districtId: 'district_general', biome: 'campus', size: SIZE, spawnPoint: SPAWN, edges: { north: 'rescue_hq', south: 'charging_station' } },
@@ -41,7 +46,7 @@ export const BROOMS_TOWN_WORLD_AREAS: WorldArea[] = [
 ];
 
 export const BROOMS_TOWN_DISTRICTS: District[] = [
-  { id: 'district_general', name: 'General District', category: 'general', areaIds: ['rescue_hq', 'central_plaza', 'school_district'] },
+  { id: 'district_general', name: 'General District', category: 'general', areaIds: ['area_hq_interior', 'rescue_hq', 'central_plaza', 'school_district'] },
   { id: 'district_commercial', name: 'Commercial District', category: 'commercial', areaIds: ['main_road', 'commercial_mall'] },
   { id: 'district_residential', name: 'Residential District', category: 'residential', areaIds: ['charging_station', 'residential_lane'] },
   { id: 'district_coast', name: 'Coast District', category: 'coast', areaIds: ['harbor_front', 'coast_beach'] },

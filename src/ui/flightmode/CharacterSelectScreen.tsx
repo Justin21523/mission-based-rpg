@@ -3,18 +3,26 @@ import { ScreenFrame, Btn, panel } from './screenChrome';
 import { CORE_TEAM } from '../../data/characters/coreTeam';
 import { getMergedPoliCharacter } from '../../stores/editorPoliCharacterStore';
 import { useFlightModeStore } from '../../stores/flightModeStore';
+import { useTransformStore, POLI_ROSTER } from '../../stores/transformStore';
+import { enterPoliWorld } from './onboardingFlow';
 
-// Onboarding character select — pick a CORE_TEAM character, then launch into the base flow (Batch A: straight
-// into the world; later batches insert the hangar/launch/fly-around before 'done').
+// Onboarding character select — pick a playable character, become it, then drive into the HQ Hangar (the
+// small indoor start space). Only fully-playable roster members (vehicle + robot models) are selectable.
 export const CharacterSelectScreen = () => {
-  const roster = useMemo(() => CORE_TEAM.map((c) => getMergedPoliCharacter(c)), []);
+  const roster = useMemo(
+    () => CORE_TEAM.filter((c) => POLI_ROSTER.includes(c.id)).map((c) => getMergedPoliCharacter(c)),
+    [],
+  );
   const [selId, setSelId] = useState<string | null>(roster[0]?.id ?? null);
-  const pick = useFlightModeStore((s) => s.pick);
   const to = useFlightModeStore((s) => s.to);
-  const skip = useFlightModeStore((s) => s.skip);
   const selected = roster.find((c) => c.id === selId) ?? null;
 
-  const confirm = () => { if (selId) { pick(selId); to('done'); } }; // Batch B/C will route to 'hangar' instead
+  const confirm = () => {
+    if (!selId) return;
+    useFlightModeStore.getState().pick(selId);
+    useTransformStore.getState().setCharacter(selId);
+    to('hangar'); // into the indoor HQ Hangar; the launch flow leaves it
+  };
 
   return (
     <ScreenFrame title="Choose your rescuer" subtitle="dispatch crew">
@@ -48,7 +56,7 @@ export const CharacterSelectScreen = () => {
               {selected.abilityName && <div className="text-[11px] text-slate-400">Ability: {selected.abilityName}</div>}
               {selected.supers && <div className="text-[11px] text-slate-400">Super moves: {selected.supers.length}</div>}
               <div className="mt-auto flex justify-between pt-4">
-                <Btn tone="ghost" onClick={skip}>Skip ▶ (dev)</Btn>
+                <Btn tone="ghost" onClick={enterPoliWorld}>Skip ▶ (dev)</Btn>
                 <Btn tone="primary" disabled={!selId} onClick={confirm}>Dispatch →</Btn>
               </div>
             </>

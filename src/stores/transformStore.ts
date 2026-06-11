@@ -48,6 +48,7 @@ interface TransformState {
   celebratePulseId: number; // bumped on each yokai defeat → player plays a one-shot 'celebrate' anim
   toggleForm: () => void;     // T — flip vehicle⇄robot
   cycleCharacter: () => void; // C — next character in the roster (keeps the current form)
+  setCharacter: (id: PoliCharId) => void; // onboarding select — become this character (vehicle form, grounded)
   setFlying: (b: boolean) => void;
   toggleFlight: () => void;   // F (caller checks canFly)
   triggerAbility: (ability: AbilityInput) => boolean; // Q — returns false if on cooldown
@@ -149,6 +150,11 @@ export const useTransformStore = create<TransformState>((set, get) => {
       const i = POLI_ROSTER.indexOf(get().charId);
       // Switching character ends flight (the new one re-enables it with F if it canFly).
       pulse({ charId: POLI_ROSTER[(i + 1) % POLI_ROSTER.length], flying: false });
+    },
+    setCharacter: (id) => {
+      // Only adopt a fully playable roster member (has both vehicle + robot models); otherwise keep current.
+      if (!POLI_ROSTER.includes(id)) return;
+      pulse({ charId: id, form: 'vehicle', flying: false });
     },
     setFlying: (b) => set({ flying: b }),
     toggleFlight: () => set({ flying: !get().flying }),

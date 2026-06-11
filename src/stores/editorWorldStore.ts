@@ -65,7 +65,19 @@ function load(): Pick<EditorWorldState, 'districts' | 'areas' | 'useEdgeWalk' | 
       if (Array.isArray(p.districts) && Array.isArray(p.areas)) {
         const seedById = new Map(BROOMS_TOWN_WORLD_AREAS.map((a) => [a.id, a]));
         const areas = (p.areas as WorldArea[]).map((a) => migrateArea(a, seedById));
-        return { districts: p.districts, areas, useEdgeWalk: p.useEdgeWalk !== false, fadeEnabled: p.fadeEnabled !== false };
+        // Append any NEW seed areas the save predates (e.g. the indoor HQ Hangar) so existing players still
+        // get later-added built-in areas; user edits to areas they already have are preserved untouched.
+        const have = new Set(areas.map((a) => a.id));
+        for (const seed of BROOMS_TOWN_WORLD_AREAS) if (!have.has(seed.id)) areas.push(clone(seed));
+        const districts = clone(p.districts) as District[];
+        const dById = new Map(districts.map((d) => [d.id, d]));
+        for (const seed of BROOMS_TOWN_DISTRICTS) {
+          const existing = dById.get(seed.id);
+          if (!existing) { districts.push(clone(seed)); continue; }
+          // Ensure new seed areas are listed in their district so they show in the 🗺 World tab.
+          for (const aid of seed.areaIds) if (!existing.areaIds.includes(aid) && areas.some((a) => a.id === aid)) existing.areaIds.unshift(aid);
+        }
+        return { districts, areas, useEdgeWalk: p.useEdgeWalk !== false, fadeEnabled: p.fadeEnabled !== false };
       }
     }
   } catch { /* ignore */ }
