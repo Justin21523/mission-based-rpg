@@ -44,6 +44,8 @@ import { ResourceHud } from './ui/ResourceHud';
 import { CoinsHud } from './ui/CoinsHud';
 import { ShopPanel } from './ui/ShopPanel';
 import { ScreenFade } from './ui/ScreenFade';
+import { useFlightModeStore } from './stores/flightModeStore';
+import { CharacterSelectScreen } from './ui/flightmode/CharacterSelectScreen';
 import { useRescueOperationStore } from './stores/rescueOperationStore';
 import { useJinResearchStore } from './stores/jinResearchStore';
 import { initEditorUndo, editorUndo, editorRedo } from './stores/editorUndoStore';
@@ -71,6 +73,7 @@ const PlayerPosDebug = () => {
 export const App = () => {
   const editMode = useUiStore((s) => s.editMode);
   const editorHubOpen = useUiStore((s) => s.editorHubOpen);
+  const onboarding = useFlightModeStore((s) => s.phase !== 'done'); // opening flow: character select (→ hangar/launch later)
   const inBattle = useBattleStore((s) => s.isActive);
   const inActivity = useActivityStore((s) => s.isActive);
   const isRescueActive = useRescueOperationStore((s) => s.isActive);
@@ -147,6 +150,7 @@ export const App = () => {
 
   return (
     <div className="fixed inset-0 bg-gray-900">
+      {!editMode && onboarding && <CharacterSelectScreen />}
       <InteractionHandler />
       <QuestTrackerController />
       <PoliSystemBoot />
