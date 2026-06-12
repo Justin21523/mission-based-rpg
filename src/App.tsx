@@ -48,6 +48,7 @@ import { useFlightModeStore } from './stores/flightModeStore';
 import { CharacterSelectScreen } from './ui/flightmode/CharacterSelectScreen';
 import { HangarHud } from './ui/flightmode/HangarHud';
 import { FlightHud } from './ui/flightmode/FlightHud';
+import { LaunchHud } from './ui/flightmode/LaunchHud';
 import { LaunchScene } from './game/flightmode/LaunchScene';
 import { useRescueOperationStore } from './stores/rescueOperationStore';
 import { useJinResearchStore } from './stores/jinResearchStore';
@@ -76,8 +77,9 @@ const PlayerPosDebug = () => {
 export const App = () => {
   const editMode = useUiStore((s) => s.editMode);
   const editorHubOpen = useUiStore((s) => s.editorHubOpen);
-  const onboardingPhase = useFlightModeStore((s) => s.phase); // opening flow: select → hangar → launch → flyaround → done
+  const onboardingPhase = useFlightModeStore((s) => s.phase); // opening flow: select → hangar → dispatch → launch → flyaround → done
   const inLaunch = onboardingPhase === 'launch' || onboardingPhase === 'flyaround';
+  const inOnboarding = onboardingPhase !== 'done'; // hide the normal world toolbar during the whole opening flow
   const inBattle = useBattleStore((s) => s.isActive);
   const inActivity = useActivityStore((s) => s.isActive);
   const isRescueActive = useRescueOperationStore((s) => s.isActive);
@@ -156,6 +158,7 @@ export const App = () => {
     <div className="fixed inset-0 bg-gray-900">
       {!editMode && onboardingPhase === 'select' && <CharacterSelectScreen />}
       {!editMode && onboardingPhase === 'hangar' && <HangarHud />}
+      {!editMode && onboardingPhase === 'launch' && <LaunchHud />}
       {!editMode && onboardingPhase === 'flyaround' && <FlightHud />}
       <InteractionHandler />
       <QuestTrackerController />
@@ -170,7 +173,7 @@ export const App = () => {
       {!editMode && !inBattle && !inActivity && !isRescueActive && <QuestTracker />}
       {/* Bottom toolbar (map / quests / items / stats / settings / saves / hints + radar) — always available in
           play mode, even during an activity / rescue / yokai hunt, so the map & tools never vanish. */}
-      {!editMode && !inLaunch && <PlayToolbar />}
+      {!editMode && !inOnboarding && <PlayToolbar />}
       {!editMode && !inBattle && !inActivity && !isRescueActive && <ToolBeltHud />}
       {!editMode && !inBattle && !inActivity && !isRescueActive && <LicenseBadge />}
       {!editMode && <OnboardingHud />}

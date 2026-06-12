@@ -24,6 +24,10 @@ import { AfterimageLayer } from '../player/AfterimageLayer';
 import { TransformationHost } from '../transformation/TransformationHost';
 import { TransformationEditPreview } from '../transformation/TransformationEditPreview';
 import { useTransformShowStore } from '../../stores/transformShowStore';
+import { useFlightModeStore } from '../../stores/flightModeStore';
+import { HangarRoom } from '../flightmode/HangarRoom';
+import { HangarDispatchController } from '../flightmode/HangarDispatchController';
+import { HangarLiftSequence } from '../flightmode/HangarLiftSequence';
 
 // Kit — the 3D scene: ambience (day/night or flat-bright edit lighting + sky backdrop), the current
 // area (ground + set-pieces + travel gates via AreaRenderer), weather/biome particles, the player, and
@@ -38,6 +42,9 @@ const AdaptiveDpr = () => {
 export const Scene = () => {
   const editMode = useUiStore((s) => s.editMode);
   const txActive = useTransformShowStore((s) => s.active);
+  const fmPhase = useFlightModeStore((s) => s.phase);
+  const hangarPhase = fmPhase === 'hangar';
+  const dispatchPhase = fmPhase === 'dispatch';
   const areaId = usePlayerStore((s) => s.currentAreaId);
   // Subscribe so the world reacts to environment edits.
   useEditorEnvironmentStore((s) => s.overrides);
@@ -53,7 +60,13 @@ export const Scene = () => {
       <Physics gravity={[0, -9.81, 0]}>
         <AreaRenderer areaId={areaId} />
         <Player />
+        {/* Bounded HQ Hangar shell (collidable walls + launch pad) during the hangar/dispatch onboarding beats. */}
+        {(hangarPhase || dispatchPhase) && <HangarRoom />}
       </Physics>
+
+      {/* Onboarding hangar: drive-onto-pad dispatch + the in-room lift beat. */}
+      {!editMode && hangarPhase && <HangarDispatchController />}
+      {!editMode && dispatchPhase && <HangarLiftSequence />}
 
       {/* Sky-driven ambient particles — outdoor only (indoor areas have no weather). */}
       {!editMode && !indoor && (

@@ -3,14 +3,16 @@ import type { PathDefinition, PathNodeData } from '../../types/path';
 // Launch sequence geometry (tunable in one place; the controller reads these). The sequence is its own little
 // world rendered by LaunchScene — base center at the origin.
 
-// Lift: the craft rises on the platform from y0 → y1 before the sprint.
-export const LIFT_Y0 = 0.6;
+// Lift: the in-room dispatch lift already raised the craft, so LaunchScene only does a quick settle at the top
+// before the sprint (a short y0 → y1 hand-off).
+export const LIFT_Y0 = 7;
 export const LIFT_Y1 = 9;
-export const LIFT_SEC = 1.4;
+export const LIFT_SEC = 0.3;
 
-// Launch sprint: accelerate along −z through the tunnel over SPRINT_SEC, at the lift-top altitude.
-export const TUNNEL_LEN = 64;
-export const SPRINT_SEC = 1.7;
+// Launch sprint: accelerate along −z through the tunnel over SPRINT_SEC, at the lift-top altitude. A touch
+// slower/longer than before so the sprint reads clearly.
+export const TUNNEL_LEN = 70;
+export const SPRINT_SEC = 2.2;
 export const TUNNEL_RADIUS = 3.2;
 export const TUNNEL_RINGS = 9;
 

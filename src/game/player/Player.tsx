@@ -7,6 +7,7 @@ import { useUiStore } from '../../stores/uiStore';
 import { useSceneEditStore } from '../../stores/sceneEditStore';
 import { useTransformStore } from '../../stores/transformStore';
 import { useTransformShowStore } from '../../stores/transformShowStore';
+import { useFlightModeStore } from '../../stores/flightModeStore';
 import { getMergedPoliCharacter } from '../../stores/editorPoliCharacterStore';
 import { CORE_TEAM } from '../../data/characters/coreTeam';
 import { objKey } from '../edit/sceneEditMerge';
@@ -175,6 +176,13 @@ export const Player = () => {
   useFrame((_, dt) => {
     const b = body.current;
     if (!b) return;
+    // Onboarding in-room dispatch LIFT owns the player position (HangarLiftSequence drives playerStore.position so
+    // the camera rises with the craft) — freeze + hide the live body and DON'T overwrite the position here.
+    if (useFlightModeStore.getState().phase === 'dispatch') {
+      b.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      if (visualRef.current) visualRef.current.visible = false;
+      return;
+    }
     const p = b.translation();
     usePlayerStore.getState().setPosition({ x: p.x, y: p.y, z: p.z });
 
@@ -219,6 +227,7 @@ export const Player = () => {
       if (visualRef.current) visualRef.current.visible = false;
       return;
     }
+
 
     // First-frame settle for the fresh game start (no spawnRequest / no override fired) — settle onto the
     // ground at the player's current spot so the initial HQ spawn never starts under the terrain.

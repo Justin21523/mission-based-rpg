@@ -4,7 +4,11 @@ import { CORE_TEAM } from '../../data/characters/coreTeam';
 import { getMergedPoliCharacter } from '../../stores/editorPoliCharacterStore';
 import { useFlightModeStore } from '../../stores/flightModeStore';
 import { useTransformStore, POLI_ROSTER } from '../../stores/transformStore';
+import { usePlayerStore } from '../../stores/playerStore';
+import { getWorldArea } from '../../stores/editorWorldStore';
 import { enterPoliWorld } from './onboardingFlow';
+
+const HANGAR_AREA = 'area_hq_interior';
 
 // Onboarding character select — pick a playable character, become it, then drive into the HQ Hangar (the
 // small indoor start space). Only fully-playable roster members (vehicle + robot models) are selectable.
@@ -21,7 +25,10 @@ export const CharacterSelectScreen = () => {
     if (!selId) return;
     useFlightModeStore.getState().pick(selId);
     useTransformStore.getState().setCharacter(selId);
-    to('hangar'); // into the indoor HQ Hangar; the launch flow leaves it
+    // Reliably drop the player INSIDE the HQ Hangar (don't depend only on the App mount effect).
+    const sp = getWorldArea(HANGAR_AREA)?.spawnPoint ?? { x: 0, y: 1.5, z: 6 };
+    usePlayerStore.getState().travelToArea(HANGAR_AREA, sp);
+    to('hangar'); // into the indoor HQ Hangar; drive onto the launch pad to dispatch
   };
 
   return (

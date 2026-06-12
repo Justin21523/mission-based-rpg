@@ -14,8 +14,8 @@ export function enterPoliWorld(): void {
   useFlightModeStore.getState().to('done');
 }
 
-// Leave the hangar via the launch flow → the lift + sprint tunnel + base fly-around sequence (LaunchScene),
-// which hands off to the world when the player presses "Enter town".
+// Dispatch from the hangar launch pad → the in-room lift (phase 'dispatch'), which then hands off to the sprint
+// (LaunchScene) and the base fly-around. Only meaningful when the vehicle is on the pad (the HUD/Enter gate it).
 export function launchFromHangar(): void {
-  useFlightModeStore.getState().to('launch');
+  useFlightModeStore.getState().to('dispatch');
 }
