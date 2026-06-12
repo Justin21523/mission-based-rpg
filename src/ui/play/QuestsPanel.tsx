@@ -1,7 +1,29 @@
 import { useMemo } from 'react';
 import { useQuestStore } from '../../stores/questStore';
+import { useEditorQuestStore } from '../../stores/editorQuestStore';
+import { useEditorNpcStore } from '../../stores/editorNpcStore';
+import { collectQuestPools } from '../../game/quest/questPools';
+import { generateQuests } from '../../game/quest/questGenerator';
+import { QUEST_TEMPLATES } from '../../data/questTemplates';
 import { PanelCard, closePanel } from './playShared';
 import { useT } from '../../i18n/useT';
+
+// Procedurally generate today's quests (rule-based generator, daily fixed seed → reproducible per day), register
+// them into the live quest store, wire their giver NPCs, and start them so they appear active immediately.
+function generateDailyQuests(): void {
+  const seed = `daily-${new Date().toISOString().slice(0, 10)}`;
+  const { quests } = generateQuests({ seed, count: 3 }, QUEST_TEMPLATES, collectQuestPools());
+  const qStore = useEditorQuestStore.getState();
+  const npcStore = useEditorNpcStore.getState();
+  for (const q of quests) {
+    qStore.upsertQuest(q); // re-syncs into the runtime questStore
+    if (q.startingNPCId) {
+      const npc = npcStore.addedNpcs.find((n) => n.id === q.startingNPCId);
+      if (npc) npcStore.updateNpc(q.startingNPCId, { startsQuestIds: [...new Set([...(npc.startsQuestIds ?? []), q.id])] });
+    }
+    useQuestStore.getState().startQuest(q.id); // activate so it shows in the log right away
+  }
+}
 
 // Kit — play-mode 📜 Quests: all known quests grouped by status, each with its objectives (✓ / ○).
 const STATUS_ORDER = ['InProgress', 'NotStarted', 'Completed', 'Failed'] as const;
@@ -14,6 +36,7 @@ export const QuestsPanel = () => {
   const list = useMemo(() => Object.values(quests), [quests]);
   return (
     <PanelCard title={t('panel_quests')} icon="📜" onClose={closePanel} width="26rem">
+      <button onClick={generateDailyQuests} className="mb-2 w-full rounded bg-sky-700 px-2 py-1 text-xs font-bold text-white hover:bg-sky-600">🎲 Generate daily quests</button>
       {list.length === 0 ? <p className="text-xs text-slate-500">{t('quests_none')}</p> : (
         <div className="space-y-3">
           {STATUS_ORDER.map((st) => {
