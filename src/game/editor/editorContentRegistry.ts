@@ -24,6 +24,12 @@ import { useEditorAnimationStore } from '../../stores/editorAnimationStore';
 import { useEditorSurfaceStore } from '../../stores/editorSurfaceStore';
 import { useEditorPathFollowerStore } from '../../stores/editorPathFollowerStore';
 import { useEditorTrafficScenarioStore } from '../../stores/editorTrafficScenarioStore';
+import { useEditorEnemyStore } from '../../stores/editorEnemyStore';
+import { useEditorSkillStore, getSkillConfig } from '../../stores/editorSkillStore';
+import { useEditorDefenseStore, getDefenseConfig } from '../../stores/editorDefenseStore';
+import { useEditorZoneStore } from '../../stores/editorZoneStore';
+import { useEditorSupplyStationStore } from '../../stores/editorSupplyStationStore';
+import { useEditorObstacleStore } from '../../stores/editorObstacleStore';
 import { ABILITY_TYPES } from '../../types/character';
 import { COLLECTIBLE_SHAPES } from '../../types/collectible';
 import { useRescueLicenseStore } from '../../stores/rescueLicenseStore';
@@ -47,7 +53,8 @@ export const EDITOR_STORES: { subscribe: (cb: () => void) => () => void }[] = [
   useEditorToolStore, useEditorWorldStore, useEditorLayoutStore, useEditorCollectibleStore, useEditorPortalStore,
   useEditorBoostStore, useJinResearchStore, useEditorPathStore, useEditorBoostPadStore,
   useEditorCollisionStore, useEditorAnimationStore, useEditorSurfaceStore, useEditorPathFollowerStore,
-  useEditorTrafficScenarioStore,
+  useEditorTrafficScenarioStore, useEditorEnemyStore, useEditorSkillStore, useEditorDefenseStore,
+  useEditorZoneStore, useEditorSupplyStationStore, useEditorObstacleStore,
 ];
 
 // Kit — a single registry describing every editable content domain (each backed by its own store) with
@@ -254,6 +261,54 @@ export const EDITOR_CONTENT_DOMAINS: EditorContentDomain[] = [
     deserialize: (data) => { if (isObj(data)) useEditorTrafficScenarioStore.getState().importState(data as never); },
     clear: () => useEditorTrafficScenarioStore.getState().reset(),
     summary: () => `${useEditorTrafficScenarioStore.getState().scenarios.length} traffic scenarios`,
+  },
+  {
+    id: 'editorEnemy',
+    label: 'Enemies / Threats',
+    serialize: () => ({ threats: useEditorEnemyStore.getState().threats }),
+    deserialize: (data) => { if (isObj(data)) useEditorEnemyStore.getState().importState(data as never); },
+    clear: () => useEditorEnemyStore.getState().reset(),
+    summary: () => `${useEditorEnemyStore.getState().threats.length} threats`,
+  },
+  {
+    id: 'editorSkill',
+    label: 'Combat Skills',
+    serialize: () => getSkillConfig(),
+    deserialize: (data) => { if (isObj(data)) useEditorSkillStore.getState().importState(data as never); },
+    clear: () => useEditorSkillStore.getState().reset(),
+    summary: () => `super cost ${getSkillConfig().defaultSuperCost} · break ${getSkillConfig().breakDamage}`,
+  },
+  {
+    id: 'editorDefense',
+    label: 'Defense',
+    serialize: () => getDefenseConfig(),
+    deserialize: (data) => { if (isObj(data)) useEditorDefenseStore.getState().importState(data as never); },
+    clear: () => useEditorDefenseStore.getState().reset(),
+    summary: () => `parry ${getDefenseConfig().parryWindowSec}s · block ×${getDefenseConfig().blockKnockbackMult}`,
+  },
+  {
+    id: 'editorZone',
+    label: 'Levels / Zones',
+    serialize: () => ({ levels: useEditorZoneStore.getState().levels }),
+    deserialize: (data) => { if (isObj(data)) useEditorZoneStore.getState().importState(data as never); },
+    clear: () => useEditorZoneStore.getState().reset(),
+    summary: () => `${useEditorZoneStore.getState().levels.length} levels`,
+  },
+  {
+    id: 'editorSupplyStation',
+    label: 'Supply Stations',
+    serialize: () => ({ stations: useEditorSupplyStationStore.getState().stations }),
+    deserialize: (data) => { if (isObj(data)) useEditorSupplyStationStore.getState().importState(data as never); },
+    clear: () => useEditorSupplyStationStore.getState().reset(),
+    summary: () => `${useEditorSupplyStationStore.getState().stations.length} stations`,
+  },
+  {
+    id: 'editorObstacle',
+    label: 'Obstacles',
+    serialize: () => ({ obstacles: useEditorObstacleStore.getState().obstacles }),
+    deserialize: (data) => { if (isObj(data)) useEditorObstacleStore.getState().importState(data as never); },
+    clear: () => useEditorObstacleStore.getState().reset(),
+    summary: () => `${useEditorObstacleStore.getState().obstacles.length} obstacles`,
   },
   {
     id: 'editorCollectible',

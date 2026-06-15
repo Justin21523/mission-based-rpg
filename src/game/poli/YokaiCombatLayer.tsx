@@ -7,7 +7,7 @@ import { useUiStore } from '../../stores/uiStore';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useActivityStore } from '../../stores/activityStore';
 import { useYokaiCombatStore, liveYokai, type Yokai } from '../../stores/yokaiCombatStore';
-import { setSuperDamageSink } from '../combat/applySuperDamage';
+import { addSuperDamageSink } from '../combat/applySuperDamage';
 import { pullVelocity } from '../combat/pullField';
 import { triggerPlayerHit } from '../combat/playerHitBus';
 import { MODEL_ASSET_LIST, getModelAsset } from '../../data/modelLibrary';
@@ -45,8 +45,8 @@ export const YokaiCombatLayer = ({ areaId }: { areaId: string }) => {
     if (!huntHere) return;
     const store = useYokaiCombatStore.getState();
     store.start();
-    setSuperDamageSink(store.damage);
-    return () => { setSuperDamageSink(null); useYokaiCombatStore.getState().stop(); };
+    const off = addSuperDamageSink(store.damage);
+    return () => { off(); useYokaiCombatStore.getState().stop(); };
   }, [huntHere]);
 
   const spawnTimer = useRef(0);

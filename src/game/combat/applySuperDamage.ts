@@ -15,9 +15,13 @@ export interface DamageRequest {
 }
 
 type Sink = (r: DamageRequest) => void;
-let sink: Sink | null = null;
+const sinks = new Set<Sink>();
 
-// The yokai combat layer calls this on mount to receive super hits, and clears it (null) on unmount.
-export function setSuperDamageSink(fn: Sink | null): void { sink = fn; }
+// Combat layers register a sink on mount and remove it on unmount. Multiple sinks may be active at once
+// (e.g. the skirmish threats AND area-resident obstacles) — every registered sink receives each hit.
+export function addSuperDamageSink(fn: Sink): () => void {
+  sinks.add(fn);
+  return () => { sinks.delete(fn); };
+}
 
-export function applySuperDamage(r: DamageRequest): void { sink?.(r); }
+export function applySuperDamage(r: DamageRequest): void { for (const fn of sinks) fn(r); }

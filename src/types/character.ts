@@ -21,10 +21,11 @@ export const ABILITY_TYPES: AbilityType[] = ['water_spray', 'wind_gust', 'heal_a
 // assigns up to three of these to keys 1/2/3; all params are editable per character in the POLI tab.
 export type SuperKind =
   | 'nova' | 'orb' | 'beam' | 'bolt' | 'meteor' | 'dash'
-  | 'bomb' | 'spin' | 'blackhole' | 'chain' | 'boomerang' | 'clone' | 'sentry';
+  | 'bomb' | 'spin' | 'blackhole' | 'chain' | 'boomerang' | 'clone' | 'sentry'
+  | 'break';
 export const SUPER_KINDS: SuperKind[] = [
   'nova', 'orb', 'beam', 'bolt', 'meteor', 'dash',
-  'bomb', 'spin', 'blackhole', 'chain', 'boomerang', 'clone', 'sentry',
+  'bomb', 'spin', 'blackhole', 'chain', 'boomerang', 'clone', 'sentry', 'break',
 ];
 export const SUPER_KIND_LABEL: Record<SuperKind, string> = {
   nova: 'Nova (shockwave AoE)', orb: 'Orb (homing)', beam: 'Beam (forward)',
@@ -32,6 +33,7 @@ export const SUPER_KIND_LABEL: Record<SuperKind, string> = {
   bomb: 'Bomb (timed explosion)', spin: 'Spin (whirlwind)', blackhole: 'Black hole (vortex)',
   chain: 'Chain lightning', boomerang: 'Boomerang (out + back)',
   clone: 'Clone (替身, auto)', sentry: 'Sentry drone (auto-AI)',
+  break: 'Break (shield-strip)',
 };
 export interface SuperMove {
   id: string;
@@ -41,9 +43,10 @@ export interface SuperMove {
   damage: number;          // damage dealt to each yokai hit
   radius?: number;         // AoE / homing-search radius (nova/orb/meteor) — world units
   range?: number;          // forward reach (beam/bolt/dash) — world units
-  cooldownSec: number;     // seconds between uses (bypassed while DEBUG_UNLIMITED_ABILITY)
+  cooldownSec: number;     // seconds between uses (bypassed while God Mode is on)
   duration?: number;       // effect lifetime (s) — beam sustain / dash travel / meteor stagger
   count?: number;          // projectile/strike count (bolt volley / meteor rain)
+  energyCost?: number;     // unified-energy cost to cast (boost meter). Bypassed while God Mode is on.
 }
 
 // Custom animation rules (editable per character in the POLI tab). The player's animation system evaluates

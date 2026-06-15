@@ -19,11 +19,14 @@ import { PlayerMesh } from './PlayerMesh';
 import { playerMotion } from './playerMotion';
 import { playerKeysDown } from './playerInput';
 import { useBoostStore } from '../../stores/boostStore';
-import { dashImpulse } from '../combat/dashImpulse';
+import { dashImpulse, triggerDash } from '../combat/dashImpulse';
 import { pathFollow, exitPathFollow } from '../combat/pathFollow';
 import { getCurve, samplePos, sampleTangent, nearestU } from '../path/pathCurve';
 import { getPath } from '../../stores/editorPathStore';
 import { playerHit } from '../combat/playerHitBus';
+import { startParry, setBlocking, startDodge, resolveIncomingHit } from '../combat/defenseState';
+import { getSkillConfig } from '../../stores/editorSkillStore';
+import { getDefenseConfig } from '../../stores/editorDefenseStore';
 
 // Merged (base ⊕ Edit-Mode override) data for the currently-active main character.
 function activeMergedChar() {
@@ -31,6 +34,9 @@ function activeMergedChar() {
   const base = CORE_TEAM.find((c) => c.id === id);
   return base ? getMergedPoliCharacter(base) : undefined;
 }
+
+// Combat-depth slice — energy cost + hold-to-charge tuning live in editorSkillStore (⚔ Combat → Skill);
+// defense windows/rewards live in editorDefenseStore (⚔ Combat → Defense). Read via getSkillConfig()/getDefenseConfig().
 
 // Stable module-level initial spawn — MUST NOT be an inline array on <RigidBody>, or a per-render
 // new reference makes react-three-rapier reset the body to it every frame (pins the player at spawn).
@@ -75,6 +81,7 @@ export const Player = () => {
   const spacePrev = useRef(false);
   const rayRef = useRef<InstanceType<typeof rapier.Ray> | null>(null);
   const stun = useRef({ until: 0, kx: 0, kz: 0 }); // yokai-hit knockback window
+  const chargeStart = useRef<Record<string, number>>({}); // Digit key → perf-time the charge began (hold-to-charge)
   // Spawn settle: after a spawn/area-change, hold the player up + raycast down each frame until the REAL ground
   // collider (heightfield / flat / placed platform) is found, then snap the feet onto it — so async/unknown
   // ground never lets the player fall through and sink under the terrain.
@@ -117,26 +124,65 @@ export const Player = () => {
         }
         return;
       }
-      // Super moves 1–6 — per-character offensive supers for the yokai hunt.
+      // Super moves 1–6 — per-character offensive supers. Holding the key charges (see keyup); a tap fires now.
       if (/^Digit[1-6]$/.test(e.code) && !e.repeat) {
-        if (!useUiStore.getState().editMode) {
-          const idx = parseInt(e.code.slice(5), 10) - 1;
-          const c = activeMergedChar();
-          const move = c?.supers?.[idx];
-          const pos = usePlayerStore.getState().position;
-          // Super FX (and the clone/sentry it spawns) always use the CHARACTER's own colour — exactly matching.
-          if (c && move && pos) useTransformStore.getState().triggerSuperMove({ ...move, color: c.color }, pos, headingRef.current);
-        }
+        if (!useUiStore.getState().editMode) chargeStart.current[e.code] = performance.now() / 1000;
         return;
       }
       if (e.code === 'KeyR' && !e.repeat) { // super-boost (when the meter is full)
         if (!useUiStore.getState().editMode) useBoostStore.getState().activateSuper();
         return;
       }
+      if (e.code === 'KeyZ') { // defense: tap = parry (timing window), hold = block. No death — see hit resolution.
+        if (!useUiStore.getState().editMode) { if (!e.repeat) startParry(); setBlocking(true); }
+        return;
+      }
+      if (e.code === 'KeyX' && !e.repeat) { // dodge roll — i-frames + a short forward hop (reuse the dash impulse)
+        if (!useUiStore.getState().editMode) { startDodge(); triggerDash(Math.sin(headingRef.current), Math.cos(headingRef.current), 18, 0.2); }
+        return;
+      }
+      if (e.code === 'KeyB' && !e.repeat) { // shield-break attack (forward) — strips a ThreatEntity shield → exposes its core
+        if (!useUiStore.getState().editMode) {
+          const c = activeMergedChar();
+          const pos = usePlayerStore.getState().position;
+          const sk = getSkillConfig();
+          if (c && pos && useBoostStore.getState().spend(sk.breakCost)) {
+            useTransformStore.getState().triggerSuperMove(
+              { id: 'slice_break', name: 'Shield Break', kind: 'break', color: c.color, damage: sk.breakDamage, range: sk.breakRange, cooldownSec: 0 },
+              pos, headingRef.current,
+            );
+          }
+        }
+        return;
+      }
       keys.current[e.code] = true;
       playerKeysDown.add(e.code); // shared for animation 'key' rules
     };
-    const up = (e: KeyboardEvent) => { keys.current[e.code] = false; playerKeysDown.delete(e.code); };
+    const up = (e: KeyboardEvent) => {
+      keys.current[e.code] = false; playerKeysDown.delete(e.code);
+      if (e.code === 'KeyZ') { setBlocking(false); return; }
+      // Release a Digit key → fire the super, scaled by how long it was charged, spending energy.
+      if (/^Digit[1-6]$/.test(e.code)) {
+        const startedAt = chargeStart.current[e.code];
+        delete chargeStart.current[e.code];
+        if (startedAt == null || useUiStore.getState().editMode) return;
+        const idx = parseInt(e.code.slice(5), 10) - 1;
+        const c = activeMergedChar();
+        const move = c?.supers?.[idx];
+        const pos = usePlayerStore.getState().position;
+        if (!c || !move || !pos) return;
+        const sk = getSkillConfig();
+        const held = Math.min(sk.chargeMaxSec, performance.now() / 1000 - startedAt);
+        const chargeMult = 1 + (held / sk.chargeMaxSec) * (sk.chargeMaxMult - 1);
+        const cost = Math.round((move.energyCost ?? sk.defaultSuperCost) * chargeMult);
+        if (!useBoostStore.getState().spend(cost)) return; // not enough energy (bypassed in God Mode)
+        useTransformStore.getState().triggerSuperMove(
+          // charge scales damage fully and radius/range partially; colour stays the character's own.
+          { ...move, color: c.color, damage: move.damage * chargeMult, radius: (move.radius ?? 8) * (1 + (chargeMult - 1) * 0.5) },
+          pos, headingRef.current,
+        );
+      }
+    };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
@@ -392,13 +438,21 @@ export const Player = () => {
       }
     }
 
-    // Yokai hit → brief knockback (light, recoverable). Applied AFTER movement so it overrides input for the
-    // short window, then control returns. No damage beyond the shove (+ the timer nibble done by the yokai).
+    // Threat/yokai hit → resolve through the defense system (no death, ever). parried/dodged negate the hit;
+    // blocked reduces the knockback; otherwise the existing recoverable shove applies. Applied AFTER movement so
+    // it overrides input for the short window, then control returns.
     if (playerHit.pending) {
       playerHit.pending = false;
-      stun.current.until = performance.now() / 1000 + 0.35;
-      stun.current.kx = playerHit.dirX * playerHit.strength;
-      stun.current.kz = playerHit.dirZ * playerHit.strength;
+      const outcome = resolveIncomingHit(); // 'parried' | 'blocked' | 'dodged' | 'hit'
+      const def = getDefenseConfig();
+      if (outcome === 'parried' || outcome === 'dodged') {
+        if (outcome === 'parried') useBoostStore.getState().gainEnergy(def.parryEnergyReward); // reward a clean parry
+      } else {
+        const mult = outcome === 'blocked' ? def.blockKnockbackMult : 1; // block softens the shove
+        stun.current.until = performance.now() / 1000 + 0.35;
+        stun.current.kx = playerHit.dirX * playerHit.strength * mult;
+        stun.current.kz = playerHit.dirZ * playerHit.strength * mult;
+      }
     }
     if (!flying) {
       const tnow = performance.now() / 1000;

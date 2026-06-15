@@ -7,11 +7,8 @@ import { triggerDash } from '../game/combat/dashImpulse';
 import { addPull } from '../game/combat/pullField';
 import { spawnSummon } from './summonStore';
 import { usePlayerStore } from './playerStore';
+import { isGodMode } from './debugStore';
 import type { AbilityType, SuperKind, SuperMove } from '../types/character';
-
-// DEBUG: when true, the Q ability has NO cooldown — any ability can be used at any time (testing). Set to
-// false to restore normal per-ability cooldowns.
-export const DEBUG_UNLIMITED_ABILITY = true;
 
 // What the Q handler passes in — the active character's (merged) ability data.
 export interface AbilityInput {
@@ -159,21 +156,21 @@ export const useTransformStore = create<TransformState>((set, get) => {
     setFlying: (b) => set({ flying: b }),
     toggleFlight: () => set({ flying: !get().flying }),
     triggerAbility: (ability) => {
-      if (!DEBUG_UNLIMITED_ABILITY && now() < get().abilityCooldownUntil) return false; // still cooling down
+      if (!isGodMode() && now() < get().abilityCooldownUntil) return false; // still cooling down
       const type = ability.type ?? 'speed_boost';
       playSfx('ability');
       set({
         abilityColor: ability.color,
         abilityType: type,
         abilityPulseId: get().abilityPulseId + 1,
-        abilityCooldownUntil: DEBUG_UNLIMITED_ABILITY ? 0 : now() + (ability.cooldownSec ?? 5),
+        abilityCooldownUntil: isGodMode() ? 0 : now() + (ability.cooldownSec ?? 5),
       });
       applyAbility({ type, radius: ability.radius ?? 8, duration: ability.duration ?? 3, strength: ability.strength ?? 1.8 });
       return true;
     },
     triggerSuperMove: (move, origin, headingRad) => {
-      if (!DEBUG_UNLIMITED_ABILITY && now() < (superCdUntil[move.id] ?? 0)) return false; // cooling down
-      superCdUntil[move.id] = DEBUG_UNLIMITED_ABILITY ? 0 : now() + (move.cooldownSec || 4);
+      if (!isGodMode() && now() < (superCdUntil[move.id] ?? 0)) return false; // cooling down
+      superCdUntil[move.id] = isGodMode() ? 0 : now() + (move.cooldownSec || 4);
       const dirX = Math.sin(headingRad), dirZ = Math.cos(headingRad);
       const payload: SuperFxPayload = {
         kind: move.kind, color: move.color,

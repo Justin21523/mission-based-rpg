@@ -40,6 +40,8 @@ import { IncidentTracker } from './ui/IncidentTracker';
 import { OnboardingHud } from './ui/OnboardingHud';
 import { ResearchStationHud } from './ui/ResearchStationHud';
 import { BoostMeterHud } from './ui/BoostMeterHud';
+import { CombatStatusHud } from './ui/CombatStatusHud';
+import { MissionLauncherHud } from './ui/MissionLauncherHud';
 import { ResourceHud } from './ui/ResourceHud';
 import { CoinsHud } from './ui/CoinsHud';
 import { ShopPanel } from './ui/ShopPanel';
@@ -180,6 +182,8 @@ export const App = () => {
       {!editMode && !inBattle && !inActivity && !isRescueActive && <IncidentTracker />}
       {!editMode && !inBattle && !inActivity && !isRescueActive && <ResearchStationHud />}
       {!editMode && !inBattle && !inActivity && !isRescueActive && <BoostMeterHud />}
+      {!editMode && !inBattle && !inActivity && <CombatStatusHud />}
+      {!editMode && !inOnboarding && !inBattle && !inActivity && !isRescueActive && <MissionLauncherHud />}
       {!editMode && !inBattle && !inActivity && !isRescueActive && <ResourceHud />}
       {!editMode && <CoinsHud />}
       {!editMode && <ShopPanel />}

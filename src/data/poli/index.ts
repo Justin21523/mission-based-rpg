@@ -10,3 +10,4 @@ export { POLI_ROADS } from '../traffic/broomsTownRoads';
 export { POLI_VEHICLES } from '../traffic/broomsTownVehicles';
 export { TRAFFIC_SIGNALS } from '../traffic/broomsTownSignals';
 export { POLI_TOOLS } from '../tools/poliTools';
+export { NPC_REACTION_PROFILE_SEED } from './npcReactionSeed';

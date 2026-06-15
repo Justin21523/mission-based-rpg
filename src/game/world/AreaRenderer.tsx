@@ -29,6 +29,10 @@ import { PoliNpcLayer } from '../poli/PoliNpcLayer';
 import { IncidentLayer } from '../poli/IncidentLayer';
 import { TrafficLayer } from '../poli/TrafficLayer';
 import { YokaiCombatLayer } from '../poli/YokaiCombatLayer';
+import { ThreatLayer } from '../poli/ThreatLayer';
+import { LevelZoneLayer } from '../poli/LevelZoneLayer';
+import { SupplyStationLayer } from '../poli/SupplyStationLayer';
+import { ObstacleLayer } from '../poli/ObstacleLayer';
 import { BoostPadLayer } from '../poli/BoostPadLayer';
 import { PathDebugLayer } from '../poli/PathDebugLayer';
 import { PathModelLayer } from '../poli/PathModelLayer';
@@ -105,6 +109,10 @@ export const AreaRenderer = ({ areaId }: { areaId: string }) => {
       <IncidentLayer areaId={areaId} />
       {/* POLI yokai-hunt: live yokai while an enemyRush activity runs in this area (play-mode runtime). */}
       <YokaiCombatLayer areaId={areaId} />
+      <ThreatLayer areaId={areaId} />
+      <LevelZoneLayer areaId={areaId} />
+      <SupplyStationLayer areaId={areaId} />
+      <ObstacleLayer areaId={areaId} />
       {/* POLI Phase B: BoostPads (walk-on speed/path triggers) + curve-path debug rendering. */}
       <BoostPadLayer areaId={areaId} />
       <PathModelLayer areaId={areaId} />

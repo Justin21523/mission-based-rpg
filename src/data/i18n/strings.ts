@@ -63,6 +63,9 @@ export const STRINGS: Record<Locale, Record<string, string>> = {
     ob_title: 'Getting started', ob_move: 'Move around with WASD.', ob_interact: 'Press E near an NPC or object to interact.',
     ob_map: 'Open the map from the bottom toolbar to fast-travel.', ob_rescue: 'Find an incident (🚨) and reach it to start a rescue.',
     ob_done: 'All set — have fun!', ob_skip: 'Skip', ob_replay: 'Replay tutorial',
+    missions: 'Missions', combatThreats: 'Threats', zoneLabel: 'Zone',
+    zoneObjClear: 'Clear the threats', zoneObjReach: 'Reach the marker',
+    levelComplete: 'Complete!', returnToPlay: 'Return',
   },
   zh: {
     activeQuests: '進行中的任務',
@@ -117,5 +120,8 @@ export const STRINGS: Record<Locale, Record<string, string>> = {
     ob_title: '新手引導', ob_move: '用 WASD 四處移動。', ob_interact: '靠近 NPC 或物件按 E 互動。',
     ob_map: '從底部工具列開啟地圖以快速旅行。', ob_rescue: '找到事件(🚨)並抵達現場開始救援。',
     ob_done: '準備好了 — 玩得開心!', ob_skip: '略過', ob_replay: '重播教學',
+    missions: '任務', combatThreats: '威脅', zoneLabel: '區域',
+    zoneObjClear: '清除威脅', zoneObjReach: '前往標記點',
+    levelComplete: '完成!', returnToPlay: '返回',
   },
 };

@@ -10,6 +10,11 @@ import { useInventoryStore } from '../../stores/inventoryStore';
 import { useIncidentStore } from '../../stores/incidentStore';
 import { getEditorIncidents } from '../../stores/editorIncidentStore';
 import { spawnRandomIncident } from '../../game/incident/spawnIncident';
+import { useSkirmishStore } from '../../stores/skirmishStore';
+import { useThreatCombatStore } from '../../stores/threatStore';
+import { useDebugStore } from '../../stores/debugStore';
+import { useLevelRunStore } from '../../stores/levelRunStore';
+import { useEditorZoneStore } from '../../stores/editorZoneStore';
 import { getItem } from '../../data/items';
 import { Field, inp, useItemOptions } from './editorShared';
 import { IdSelect } from './idPickers';
@@ -230,14 +235,46 @@ const IncidentSection = () => {
   );
 };
 
+// ── Combat-depth slice (threats + skirmish) ─────────────────────────────────
+const CombatSliceSection = () => {
+  usePoll(250);
+  const sk = useSkirmishStore.getState();
+  const active = sk.active;
+  const threats = useThreatCombatStore.getState().active;
+  const god = useDebugStore((s) => s.godMode);
+  const levels = useEditorZoneStore((s) => s.levels);
+  const run = useLevelRunStore.getState();
+  const runLevel = levels.find((l) => l.id === run.levelId);
+  const runZone = runLevel && run.status === 'active' ? runLevel.zones[run.zoneIndex] : undefined;
+  return (
+    <section className="space-y-2">
+      <Head>Combat slice {active ? `· ${threats} threat(s) · ${sk.timeLeft.toFixed(0)}s${sk.outcome === 'won' ? ' · WON' : ''}` : '· idle'}</Head>
+      <div className="flex flex-wrap gap-1.5">
+        <Btn tone={god ? 'emerald' : 'slate'} onClick={() => useDebugStore.getState().toggleGodMode()}>👑 God Mode {god ? 'on' : 'off'}</Btn>
+        <Btn tone="emerald" onClick={() => useSkirmishStore.getState().start()}>▶ Combat slice</Btn>
+        <Btn tone="amber" onClick={() => useSkirmishStore.getState().retry()} disabled={!active}>↺ Retry</Btn>
+        <Btn tone="red" onClick={() => useSkirmishStore.getState().stop()} disabled={!active}>■ Stop</Btn>
+      </div>
+      <p className="text-[10px] text-slate-400">Keys: 1–6 supers (hold = charge) · B shield-break · Z parry/block · X dodge. No death — timer 0 retries.</p>
+      <Head>Levels {run.status === 'active' ? `· zone ${run.zoneIndex + 1}/${runLevel?.zones.length ?? 0} · ${runZone?.kind ?? ''}` : run.status === 'complete' ? '· COMPLETE' : '· idle'}</Head>
+      <div className="flex flex-wrap gap-1.5">
+        {levels.map((l) => <Btn key={l.id} tone="violet" onClick={() => useLevelRunStore.getState().start(l.id)}>▶ {l.name}</Btn>)}
+        <Btn tone="red" onClick={() => useLevelRunStore.getState().abort()} disabled={run.status === 'idle'}>■ Abort level</Btn>
+      </div>
+      <p className="text-[10px] text-slate-500">God Mode (on by default): infinite energy · no cooldowns · timer never fails. Turn off to playtest real balance. Author threats / levels / stations / obstacles in the 🛡 Combat tab.</p>
+    </section>
+  );
+};
+
 // Kit — 🧪 Debug tab: a generic director console (world/time, player level, quest status board, flags,
-// inventory, POLI incidents). All changes hit the live stores and reflect immediately in play mode.
+// inventory, POLI incidents, combat slice). All changes hit the live stores and reflect immediately in play mode.
 export const DebugTab = () => (
   <div className="space-y-4 text-sm">
     <WorldSection />
     <PlayerSection />
     <QuestSection />
     <IncidentSection />
+    <CombatSliceSection />
     <FlagSection />
     <InventorySection />
   </div>

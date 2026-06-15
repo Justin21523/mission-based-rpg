@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { getBoostConfig } from './editorBoostStore';
 import { playerMotion } from '../game/player/playerMotion';
-import { useTransformStore, DEBUG_UNLIMITED_ABILITY } from './transformStore';
+import { useTransformStore } from './transformStore';
+import { isGodMode } from './debugStore';
 import { getMergedPoliCharacter } from './editorPoliCharacterStore';
 import { CORE_TEAM } from '../data/characters/coreTeam';
 import { playSfx } from '../game/audio/sfx';
@@ -33,6 +34,9 @@ interface BoostState {
   scanUntil: number;      // window during which the radar reveals more
   collect: (value: number) => void;
   addMeter: (n: number) => void;
+  gainEnergy: (n: number) => void;          // combat reward (hit / parry) — same pool as the boost meter
+  canSpend: (n: number) => boolean;         // true if enough energy (or God Mode)
+  spend: (n: number) => boolean;            // deduct n energy; false (no deduction) if insufficient
   activateSuper: () => boolean;
   tick: (dt: number) => void;
   attractPickups: (radius: number) => void;
@@ -59,11 +63,21 @@ export const useBoostStore = create<BoostState>((set, get) => ({
     playSfx('ui');
   },
   addMeter: (n) => { const max = getBoostConfig().meterMax; set({ meter: Math.max(0, Math.min(max, get().meter + n)) }); },
+  // Unified energy: attacks/supers spend the boost meter; hits/parries refill it. gainEnergy is addMeter under
+  // a combat-friendly name; spend/canSpend gate casting (always allowed while God Mode is on, for testing).
+  gainEnergy: (n) => get().addMeter(n),
+  canSpend: (n) => isGodMode() || get().meter >= n,
+  spend: (n) => {
+    if (isGodMode()) return true;
+    if (get().meter < n) return false;
+    set({ meter: Math.max(0, get().meter - n) });
+    return true;
+  },
 
   activateSuper: () => {
     const cfg = getBoostConfig();
-    // DEBUG_UNLIMITED_ABILITY: skip the "meter must be full" gate so super can always be triggered for testing.
-    if (get().superActive || (!DEBUG_UNLIMITED_ABILITY && get().meter < cfg.meterMax)) return false;
+    // God Mode: skip the "meter must be full" gate so super-boost can always be triggered for testing.
+    if (get().superActive || (!isGodMode() && get().meter < cfg.meterMax)) return false;
     const sp = activeSuperParams();
     playerMotion.superMult = sp.speed;
     if (sp.flies) useTransformStore.getState().setFlying(true);

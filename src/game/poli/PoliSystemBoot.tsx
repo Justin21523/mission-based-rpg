@@ -9,6 +9,10 @@ import { useEditorPathFollowerStore } from '../../stores/editorPathFollowerStore
 import { useEditorCollisionStore } from '../../stores/editorCollisionStore';
 import { useEditorAnimationStore } from '../../stores/editorAnimationStore';
 import { useEditorTrafficScenarioStore } from '../../stores/editorTrafficScenarioStore';
+import { useEditorEnemyStore } from '../../stores/editorEnemyStore';
+import { useEditorZoneStore } from '../../stores/editorZoneStore';
+import { useEditorSupplyStationStore } from '../../stores/editorSupplyStationStore';
+import { useEditorObstacleStore } from '../../stores/editorObstacleStore';
 import { seedPoliWorld } from './seedPoliWorld';
 import { seedWorld } from './seedWorld';
 import { bootReactionEngine } from '../collision/reactionEngine';
@@ -30,6 +34,10 @@ export const PoliSystemBoot = () => {
     useEditorCollisionStore.getState().mergeMissingFromSeed();
     useEditorAnimationStore.getState().mergeMissingFromSeed();
     useEditorTrafficScenarioStore.getState().mergeMissingFromSeed();
+    useEditorEnemyStore.getState().mergeMissingFromSeed();
+    useEditorZoneStore.getState().mergeMissingFromSeed();
+    useEditorSupplyStationStore.getState().mergeMissingFromSeed();
+    useEditorObstacleStore.getState().mergeMissingFromSeed();
     seedPoliWorld();
     seedWorld();
     bootReactionEngine(); // Phase C — collision reaction rules live in Play Mode
