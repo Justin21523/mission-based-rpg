@@ -18,6 +18,8 @@ import { useThreatCombatStore } from '../../stores/threatStore';
 import { useDebugStore } from '../../stores/debugStore';
 import { useLevelRunStore } from '../../stores/levelRunStore';
 import { useEditorZoneStore } from '../../stores/editorZoneStore';
+import { useMissionZoneRuntimeStore } from '../../stores/missionZoneRuntimeStore';
+import { getAllMissionZones, getMissionZone, getSegmentsForZone } from '../../game/mission-zones/missionZoneRegistry';
 import { getItem } from '../../data/items';
 import { Field, inp, useItemOptions } from './editorShared';
 import { IdSelect } from './idPickers';
@@ -276,8 +278,50 @@ const CombatSliceSection = () => {
   );
 };
 
+// ── Advanced Mission Zone (start / segment control / toggles) ───────────────
+const MissionZoneSection = () => {
+  usePoll(250);
+  const rt = useMissionZoneRuntimeStore.getState();
+  const dbg = useDebugStore.getState();
+  const zones = getAllMissionZones();
+  const zone = rt.missionZoneId ? getMissionZone(rt.missionZoneId) : undefined;
+  const segs = zone ? getSegmentsForZone(zone.id) : [];
+  return (
+    <section className="space-y-2">
+      <Head>Mission Zone {rt.missionZoneId ? `· ${zone?.title ?? rt.missionZoneId}${rt.isMissionZoneCompleted ? ' · DONE' : ''}` : '· idle'}</Head>
+      <div className="flex flex-wrap gap-1.5">
+        {zones.map((z) => <Btn key={z.id} tone="violet" onClick={() => useMissionZoneRuntimeStore.getState().start(z.id)}>▶ {z.title}</Btn>)}
+      </div>
+      {rt.missionZoneId && (
+        <>
+          <div className="text-[10px] text-slate-400">active: {rt.activeSegmentId ?? '—'}</div>
+          <div className="flex flex-wrap gap-1">
+            {segs.map((s) => {
+              const state = rt.segmentStates[s.id] ?? 'locked';
+              return <button key={s.id} onClick={() => useMissionZoneRuntimeStore.getState().jumpToSegment(s.id)} title={`jump · ${state}`} className={`rounded px-1.5 py-0.5 text-[10px] ${rt.activeSegmentId === s.id ? 'bg-amber-600/40 text-amber-50' : state === 'completed' ? 'bg-emerald-800/40 text-emerald-200' : state === 'locked' ? 'bg-slate-800 text-slate-500' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>{s.title}</button>;
+            })}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <Btn tone="emerald" onClick={() => { const a = useMissionZoneRuntimeStore.getState().activeSegmentId; if (a) useMissionZoneRuntimeStore.getState().completeSegment(a); }}>✓ Complete segment</Btn>
+            <Btn tone="amber" onClick={() => { const a = useMissionZoneRuntimeStore.getState().activeSegmentId; if (a) useMissionZoneRuntimeStore.getState().unlockNext(a); }}>🔓 Unlock next</Btn>
+            <Btn tone="emerald" onClick={() => useMissionZoneRuntimeStore.getState().completeMissionZone()}>★ Complete zone</Btn>
+            <Btn tone="red" onClick={() => useMissionZoneRuntimeStore.getState().resetMissionZone()}>♻ Reset</Btn>
+            <Btn tone="slate" onClick={() => useMissionZoneRuntimeStore.getState().reloadDefinitions()}>↻ Reload defs</Btn>
+          </div>
+        </>
+      )}
+      <div className="flex flex-wrap gap-1.5">
+        <Btn tone={dbg.ignoreCompletionConditions ? 'emerald' : 'slate'} onClick={() => useDebugStore.getState().toggleIgnoreConditions()}>Ignore conditions {dbg.ignoreCompletionConditions ? 'on' : 'off'}</Btn>
+        <Btn tone={dbg.showZoneMarkers ? 'emerald' : 'slate'} onClick={() => useDebugStore.getState().toggleZoneMarkers()}>Show markers {dbg.showZoneMarkers ? 'on' : 'off'}</Btn>
+        <Btn tone={dbg.godModeZoneTesting ? 'emerald' : 'slate'} onClick={() => useDebugStore.getState().toggleGodModeZone()}>God-mode zone {dbg.godModeZoneTesting ? 'on' : 'off'}</Btn>
+      </div>
+      <p className="text-[10px] text-slate-500">Skeleton: walk into the cyan/objective markers to complete objectives (or use the buttons). Runtime is session-only — never written to save.</p>
+    </section>
+  );
+};
+
 // Kit — 🧪 Debug tab: a generic director console (world/time, player level, quest status board, flags,
-// inventory, POLI incidents, combat slice). All changes hit the live stores and reflect immediately in play mode.
+// inventory, POLI incidents, combat slice, mission zones). All changes hit live stores, reflect immediately.
 export const DebugTab = () => (
   <div className="space-y-4 text-sm">
     <WorldSection />
@@ -285,6 +329,7 @@ export const DebugTab = () => (
     <QuestSection />
     <IncidentSection />
     <CombatSliceSection />
+    <MissionZoneSection />
     <FlagSection />
     <InventorySection />
   </div>

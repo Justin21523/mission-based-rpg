@@ -44,6 +44,7 @@ import { CombatStatusHud } from './ui/CombatStatusHud';
 import { MissionLauncherHud } from './ui/MissionLauncherHud';
 import { DebugOverlay } from './ui/DebugOverlay';
 import { useDebugStore } from './stores/debugStore';
+import { MissionZoneHud } from './ui/mission-zones/MissionZoneHud';
 import { ResourceHud } from './ui/ResourceHud';
 import { CoinsHud } from './ui/CoinsHud';
 import { ShopPanel } from './ui/ShopPanel';
@@ -186,6 +187,7 @@ export const App = () => {
       {!editMode && !inBattle && !inActivity && !isRescueActive && <ResearchStationHud />}
       {!editMode && !inBattle && !inActivity && !isRescueActive && <BoostMeterHud />}
       {showDebugOverlay && <DebugOverlay />}
+      {!editMode && !inBattle && !inActivity && <MissionZoneHud />}
       {!editMode && !inBattle && !inActivity && <CombatStatusHud />}
       {!editMode && !inOnboarding && !inBattle && !inActivity && !isRescueActive && <MissionLauncherHud />}
       {!editMode && !inBattle && !inActivity && !isRescueActive && <ResourceHud />}

@@ -34,6 +34,7 @@ import { useEditorIncidentTemplateStore } from '../../stores/editorIncidentTempl
 import { useEditorRescueTemplateStore } from '../../stores/editorRescueTemplateStore';
 import { useEditorCoopStore } from '../../stores/editorCoopStore';
 import { useEditorNpcReactionStore } from '../../stores/editorNpcReactionStore';
+import { useEditorMissionZoneStore } from '../../stores/editorMissionZoneStore';
 import { ABILITY_TYPES } from '../../types/character';
 import { COLLECTIBLE_SHAPES } from '../../types/collectible';
 import { useRescueLicenseStore } from '../../stores/rescueLicenseStore';
@@ -59,7 +60,7 @@ export const EDITOR_STORES: { subscribe: (cb: () => void) => () => void }[] = [
   useEditorCollisionStore, useEditorAnimationStore, useEditorSurfaceStore, useEditorPathFollowerStore,
   useEditorTrafficScenarioStore, useEditorEnemyStore, useEditorSkillStore, useEditorDefenseStore,
   useEditorZoneStore, useEditorSupplyStationStore, useEditorObstacleStore, useEditorIncidentTemplateStore,
-  useEditorRescueTemplateStore, useEditorCoopStore, useEditorNpcReactionStore,
+  useEditorRescueTemplateStore, useEditorCoopStore, useEditorNpcReactionStore, useEditorMissionZoneStore,
 ];
 
 // Kit — a single registry describing every editable content domain (each backed by its own store) with
@@ -346,6 +347,14 @@ export const EDITOR_CONTENT_DOMAINS: EditorContentDomain[] = [
     deserialize: (data) => { if (isObj(data)) useEditorNpcReactionStore.getState().importState(data as never); },
     clear: () => useEditorNpcReactionStore.getState().reset(),
     summary: () => `${useEditorNpcReactionStore.getState().profiles.length} NPC reaction profiles`,
+  },
+  {
+    id: 'editorMissionZone',
+    label: 'Mission Zones',
+    serialize: () => { const s = useEditorMissionZoneStore.getState(); return { zones: s.zones, segments: s.segments, objectives: s.objectives, conditions: s.conditions, unlockRules: s.unlockRules }; },
+    deserialize: (data) => { if (isObj(data)) useEditorMissionZoneStore.getState().importState(data as never); },
+    clear: () => useEditorMissionZoneStore.getState().reset(),
+    summary: () => { const s = useEditorMissionZoneStore.getState(); return `${s.zones.length} zones · ${s.segments.length} segments`; },
   },
   {
     id: 'editorCollectible',
