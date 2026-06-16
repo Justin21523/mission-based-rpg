@@ -15,5 +15,6 @@ export interface ObstacleDef {
   label?: string;
   blocks: boolean;         // authoring intent flag (a solid collider hookup is a later step)
   zoneId?: string;         // gate: only present during this level zone (empty = area-resident, always on)
+  missionSegmentId?: string; // gate: only present during this mission-zone segment (empty = not segment-gated)
   enabled: boolean;
 }

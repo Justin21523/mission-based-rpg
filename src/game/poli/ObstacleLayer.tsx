@@ -6,6 +6,7 @@ import { useEditorObstacleStore } from '../../stores/editorObstacleStore';
 import { useObstacleStore, liveObstacles, type LiveObstacle } from '../../stores/obstacleStore';
 import { addSuperDamageSink } from '../combat/applySuperDamage';
 import { useLevelRunStore, currentZone } from '../../stores/levelRunStore';
+import { useMissionZoneRuntimeStore } from '../../stores/missionZoneRuntimeStore';
 
 // Advanced phase — area-resident destructible obstacles. Spawns the current area's obstacle defs into the
 // obstacle runtime, registers its OWN super-damage sink (multi-sink bus), renders each + a shield bubble, and
@@ -14,20 +15,24 @@ export const ObstacleLayer = ({ areaId }: { areaId: string }) => {
   const editMode = useUiStore((s) => s.editMode);
   const defs = useEditorObstacleStore((s) => s.obstacles);
   const version = useObstacleStore((s) => s.version);
-  // Zone gate: re-spawn the active set when the level zone changes (an obstacle with a zoneId only appears in it).
+  // Zone gate: re-spawn the active set when the level zone OR mission-zone segment changes (an obstacle with a
+  // zoneId / missionSegmentId only appears during that zone / segment).
   const runStatus = useLevelRunStore((s) => s.status);
   const runZoneIndex = useLevelRunStore((s) => s.zoneIndex);
+  const activeMissionSeg = useMissionZoneRuntimeStore((s) => s.activeSegmentId);
   const curZoneId = currentZone()?.id ?? null;
-  const here = defs.filter((o) => o.areaId === areaId && o.enabled && (!o.zoneId || o.zoneId === curZoneId));
+  const here = defs.filter((o) => o.areaId === areaId && o.enabled
+    && (!o.zoneId || o.zoneId === curZoneId)
+    && (!o.missionSegmentId || o.missionSegmentId === activeMissionSeg));
 
-  // (Re)spawn this area's obstacles + register the damage sink for the layer's lifetime / area / zone.
+  // (Re)spawn this area's obstacles + register the damage sink for the layer's lifetime / area / zone / segment.
   useEffect(() => {
     if (editMode) { useObstacleStore.getState().clear(); return; }
     useObstacleStore.getState().spawnFromDefs(here);
     const off = addSuperDamageSink(useObstacleStore.getState().damage);
     return () => { off(); useObstacleStore.getState().clear(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [areaId, editMode, defs, runStatus, runZoneIndex]);
+  }, [areaId, editMode, defs, runStatus, runZoneIndex, activeMissionSeg]);
 
   useFrame(() => { if (!editMode) useObstacleStore.getState().removeDead(); });
 

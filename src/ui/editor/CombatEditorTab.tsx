@@ -121,6 +121,7 @@ const SkillSection = () => {
         <Field label="break cost"><input type="number" step={1} value={c.breakCost} onChange={(e) => set({ breakCost: num(e.target.value) })} className={inp} /></Field>
         <Field label="break damage"><input type="number" step={1} value={c.breakDamage} onChange={(e) => set({ breakDamage: num(e.target.value) })} className={inp} /></Field>
         <Field label="break range"><input type="number" step={0.5} value={c.breakRange} onChange={(e) => set({ breakRange: num(e.target.value) })} className={inp} /></Field>
+        <Field label="ability damage (Q)"><input type="number" step={1} value={c.abilityDamage} onChange={(e) => set({ abilityDamage: num(e.target.value) })} className={inp} /></Field>
       </div>
       <button onClick={() => useEditorSkillStore.getState().reset()} className="rounded bg-slate-800/70 px-2 py-0.5 text-[11px] text-slate-300 hover:bg-slate-700">↺ reset to defaults</button>
       <div className="text-[9px] text-slate-500">Supers (1–6) cost energy (= the boost meter). Hold a super key to charge up to “charge max ×”. B fires the Break shield-strip. Per-character supers are edited in the 🤖 POLI tab.</div>
@@ -249,6 +250,7 @@ const StationsSection = () => {
             <Field label="restore energy (0 = full)"><input type="number" step={5} value={s.restoreEnergy} onChange={(e) => st.updateStation(s.id, { restoreEnergy: num(e.target.value) })} className={inp} /></Field>
             <Field label="uses (-1 = ∞)"><input type="number" step={1} value={s.usesRemaining} onChange={(e) => st.updateStation(s.id, { usesRemaining: Math.round(num(e.target.value, -1)) })} className={inp} /></Field>
             <Field label="active in zone"><ZoneGateSelect value={s.zoneId} onChange={(v) => st.updateStation(s.id, { zoneId: v })} /></Field>
+            <Field label="mission segment (id)"><input value={s.missionSegmentId ?? ''} onChange={(e) => st.updateStation(s.id, { missionSegmentId: e.target.value || undefined })} className={inp} placeholder="(none)" /></Field>
           </div>
           <div className="flex flex-wrap gap-3">
             <Check label="enabled" checked={s.enabled} onChange={(v) => st.updateStation(s.id, { enabled: v })} />
@@ -295,6 +297,7 @@ const ObstaclesSection = () => {
             <Field label="defense"><input type="number" step={1} value={o.defense} onChange={(e) => st.updateObstacle(o.id, { defense: num(e.target.value) })} className={inp} /></Field>
             <Field label="weakness"><select value={o.weakness} onChange={(e) => st.updateObstacle(o.id, { weakness: e.target.value as ObstacleWeakness })} className={inp}>{WEAKNESSES.map((w) => <option key={w} value={w}>{w}</option>)}</select></Field>
             <Field label="active in zone"><ZoneGateSelect value={o.zoneId} onChange={(v) => st.updateObstacle(o.id, { zoneId: v })} /></Field>
+            <Field label="mission segment (id)"><input value={o.missionSegmentId ?? ''} onChange={(e) => st.updateObstacle(o.id, { missionSegmentId: e.target.value || undefined })} className={inp} placeholder="(none)" /></Field>
           </div>
           <div className="flex flex-wrap gap-3">
             <Check label="enabled" checked={o.enabled} onChange={(v) => st.updateObstacle(o.id, { enabled: v })} />

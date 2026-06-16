@@ -114,6 +114,7 @@ export const Player = () => {
       if (e.code === 'KeyQ' && !e.repeat) { // special ability — per-character built-in ability + FX
         if (!useUiStore.getState().editMode) {
           const c = activeMergedChar();
+          const pos = usePlayerStore.getState().position ?? undefined;
           if (c) useTransformStore.getState().triggerAbility({
             color: c.abilityColor || c.color,
             type: c.abilityType,
@@ -121,7 +122,7 @@ export const Player = () => {
             duration: c.abilityDuration,
             strength: c.abilityStrength,
             cooldownSec: c.abilityCooldownSec,
-          });
+          }, pos, headingRef.current);
         }
         return;
       }

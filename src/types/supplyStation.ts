@@ -11,6 +11,7 @@ export interface SupplyStationDef {
   usesRemaining: number;      // -1 = infinite
   requiresUnlock: boolean;    // disabled while threats are live nearby (must clear first)
   zoneId?: string;            // gate: only active during this level zone (empty = area-resident, always on)
+  missionSegmentId?: string;  // gate: only active during this mission-zone segment (empty = not segment-gated)
   color: string;
   label?: string;
   enabled: boolean;

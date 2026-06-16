@@ -48,7 +48,7 @@ interface TransformState {
   setCharacter: (id: PoliCharId) => void; // onboarding select — become this character (vehicle form, grounded)
   setFlying: (b: boolean) => void;
   toggleFlight: () => void;   // F (caller checks canFly)
-  triggerAbility: (ability: AbilityInput) => boolean; // Q — returns false if on cooldown
+  triggerAbility: (ability: AbilityInput, origin?: { x: number; y: number; z: number }, headingRad?: number) => boolean; // Q — returns false if on cooldown
   // Fire a super move from the player at `origin` facing `headingRad`. Returns false if on cooldown.
   triggerSuperMove: (move: SuperMove, origin: { x: number; y: number; z: number }, headingRad: number) => boolean;
   celebrate: () => void; // play a one-shot celebrate anim (called on each yokai defeat)
@@ -164,7 +164,7 @@ export const useTransformStore = create<TransformState>((set, get) => {
     },
     setFlying: (b) => set({ flying: b }),
     toggleFlight: () => set({ flying: !get().flying }),
-    triggerAbility: (ability) => {
+    triggerAbility: (ability, origin, headingRad = 0) => {
       if (!isGodMode() && now() < get().abilityCooldownUntil) return false; // still cooling down
       const type = ability.type ?? 'speed_boost';
       playSfx('ability');
@@ -174,7 +174,7 @@ export const useTransformStore = create<TransformState>((set, get) => {
         abilityPulseId: get().abilityPulseId + 1,
         abilityCooldownUntil: isGodMode() ? 0 : now() + (ability.cooldownSec ?? 5),
       });
-      applyAbility({ type, radius: ability.radius ?? 8, duration: ability.duration ?? 3, strength: ability.strength ?? 1.8 });
+      applyAbility({ type, radius: ability.radius ?? 8, duration: ability.duration ?? 3, strength: ability.strength ?? 1.8 }, origin, headingRad);
       return true;
     },
     triggerSuperMove: (move, origin, headingRad) => {

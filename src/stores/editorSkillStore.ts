@@ -10,6 +10,7 @@ export interface SkillConfig {
   breakCost: number;        // energy cost of the Break attack (B)
   breakDamage: number;      // Break attack damage
   breakRange: number;       // Break attack forward reach
+  abilityDamage: number;    // base damage/strength of a character's Q combat ability
 }
 
 interface EditorSkillState extends SkillConfig {
@@ -26,6 +27,7 @@ const DEFAULTS: SkillConfig = {
   breakCost: 20,
   breakDamage: 30,
   breakRange: 7,
+  abilityDamage: 35,
 };
 
 function persist(s: SkillConfig): void { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch { /* ignore */ } }
@@ -35,7 +37,7 @@ function load(): SkillConfig {
 }
 const pick = (s: EditorSkillState): SkillConfig => ({
   defaultSuperCost: s.defaultSuperCost, chargeMaxSec: s.chargeMaxSec, chargeMaxMult: s.chargeMaxMult,
-  breakCost: s.breakCost, breakDamage: s.breakDamage, breakRange: s.breakRange,
+  breakCost: s.breakCost, breakDamage: s.breakDamage, breakRange: s.breakRange, abilityDamage: s.abilityDamage,
 });
 
 export const useEditorSkillStore = create<EditorSkillState>((set, get) => ({

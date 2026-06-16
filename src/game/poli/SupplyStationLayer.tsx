@@ -6,6 +6,7 @@ import { usePlayerStore } from '../../stores/playerStore';
 import { useEditorSupplyStationStore } from '../../stores/editorSupplyStationStore';
 import { useThreatCombatStore } from '../../stores/threatStore';
 import { useLevelRunStore, currentZone } from '../../stores/levelRunStore';
+import { useMissionZoneRuntimeStore } from '../../stores/missionZoneRuntimeStore';
 import { useBoostStore } from '../../stores/boostStore';
 import { getBoostConfig } from '../../stores/editorBoostStore';
 import { playSfx } from '../audio/sfx';
@@ -21,12 +22,15 @@ const nextOkAt: Record<string, number> = {};   // re-trigger guard so a pad does
 export const SupplyStationLayer = ({ areaId }: { areaId: string }) => {
   const editMode = useUiStore((s) => s.editMode);
   const stations = useEditorSupplyStationStore((s) => s.stations);
-  // Zone gate: subscribe to the level run so the list recomputes as the active zone changes.
+  // Zone + mission-segment gate: recompute as the active level zone / mission segment changes.
   const runStatus = useLevelRunStore((s) => s.status);
   const runZoneIndex = useLevelRunStore((s) => s.zoneIndex);
-  void runStatus; void runZoneIndex;
+  const activeMissionSeg = useMissionZoneRuntimeStore((s) => s.activeSegmentId);
+  void runStatus; void runZoneIndex; void activeMissionSeg;
   const curZoneId = currentZone()?.id ?? null;
-  const here = stations.filter((s) => s.areaId === areaId && s.enabled && (!s.zoneId || s.zoneId === curZoneId));
+  const here = stations.filter((s) => s.areaId === areaId && s.enabled
+    && (!s.zoneId || s.zoneId === curZoneId)
+    && (!s.missionSegmentId || s.missionSegmentId === activeMissionSeg));
 
   useFrame(() => {
     if (editMode || here.length === 0) return;

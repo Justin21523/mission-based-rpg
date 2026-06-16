@@ -73,6 +73,7 @@ export interface ZoneSegmentDefinition {
   unlocksSegmentIds: string[];
 
   spawnGroupIds?: string[];
+  combatWaves?: string[][];   // combatPlaceholder: ordered waves of threat ids (absent → single wave = spawnGroupIds)
   obstacleIds?: string[];
   supplyStationIds?: string[];
   npcIds?: string[];
