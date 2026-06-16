@@ -16,6 +16,13 @@ interface DebugState {
   toggleGodMode: () => void;
   showOverlay: boolean;          // live state read-out (DebugOverlay) — visible during play
   toggleOverlay: () => void;
+  // Mission Zone debug toggles (session-only).
+  ignoreCompletionConditions: boolean; // segments complete freely (zone testing)
+  showZoneMarkers: boolean;            // force-show mission-zone segment markers
+  godModeZoneTesting: boolean;         // god-mode for zone testing
+  toggleIgnoreConditions: () => void;
+  toggleZoneMarkers: () => void;
+  toggleGodModeZone: () => void;
 }
 
 function load(): boolean {
@@ -30,6 +37,12 @@ export const useDebugStore = create<DebugState>((set, get) => ({
   toggleGodMode: () => { const b = !get().godMode; set({ godMode: b }); persist(b); },
   showOverlay: false, // session-only (not persisted)
   toggleOverlay: () => set({ showOverlay: !get().showOverlay }),
+  ignoreCompletionConditions: false,
+  showZoneMarkers: false,
+  godModeZoneTesting: false,
+  toggleIgnoreConditions: () => set({ ignoreCompletionConditions: !get().ignoreCompletionConditions }),
+  toggleZoneMarkers: () => set({ showZoneMarkers: !get().showZoneMarkers }),
+  toggleGodModeZone: () => set({ godModeZoneTesting: !get().godModeZoneTesting }),
 }));
 
 // Non-reactive read for runtime use-sites (cooldown / energy / fail gates).
