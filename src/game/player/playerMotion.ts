@@ -7,6 +7,8 @@ export const playerMotion = {
   skidding: false, // true while the vehicle is braking/coasting fast (drives skid marks)
   speed: 0,        // current horizontal speed (m/s)
   speedMult: 1,    // transient multiplier from the speed_boost ability (abilityEffects sets/resets it)
+  slowUntil: 0,    // perf-time a threat 'slow' debuff expires (ThreatLayer sets it; recoverable, no death)
+  slowMult: 1,     // speed multiplier while slowed (<1)
   superMult: 1,    // multiplier from super-boost mode (Part C); 1 when inactive
   surfaceSpeedMult: 1, // current surface's max-speed multiplier (surfaceField sets it; 1 = default ground)
   surfaceAccelMult: 1, // current surface's acceleration multiplier

@@ -55,7 +55,9 @@ export function applyMovement(
 
   const sprint = keys['ShiftLeft'] && moving ? SPRINT_MULT : 1;
   // speedMult = speed_boost ability; superMult = super-boost mode; surfaceSpeedMult = ground surface (all 1 by default).
-  const speed = SPEED * sprint * playerMotion.speedMult * playerMotion.superMult * playerMotion.surfaceSpeedMult;
+  // slow = a threat 'slow' hit (self-expiring; recoverable, no death).
+  const slow = (performance.now() / 1000) < playerMotion.slowUntil ? playerMotion.slowMult : 1;
+  const speed = SPEED * sprint * slow * playerMotion.speedMult * playerMotion.superMult * playerMotion.surfaceSpeedMult;
 
   if (flying) {
     // Shift+WASD = horizontal sprint (no descend); Shift ALONE (no move key) = descend; Space = ascend.

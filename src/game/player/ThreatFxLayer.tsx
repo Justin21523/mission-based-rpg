@@ -21,6 +21,8 @@ const STYLE: Record<ThreatFxKind, { color: string; label?: string; size: number 
   break: { color: '#fb923c', label: 'BREAK!', size: 0.5 },
   defeat: { color: '#fde047', label: '✦', size: 0.8 },
   parry: { color: '#a5f3fc', label: 'PARRY!', size: 0.6 },
+  heal: { color: '#86efac', size: 0.42 },
+  phase: { color: '#f0abfc', label: 'PHASE', size: 0.7 },
 };
 
 interface PopupSlot { active: boolean; t: number; x: number; y: number; z: number; size: number }
@@ -66,11 +68,15 @@ export const ThreatFxLayer = () => {
       for (let k = 0; k < n; k++) {
         const ev = _events[k];
         const st = STYLE[ev.kind];
-        const label = ev.kind === 'damage' ? `-${ev.amount ?? 0}` : (st.label ?? '');
+        const label = ev.kind === 'damage' ? `-${ev.amount ?? 0}`
+          : ev.kind === 'heal' ? `+${ev.amount ?? 0}`
+          : ev.kind === 'phase' ? (ev.label ?? st.label ?? 'PHASE')
+          : (st.label ?? '');
         activatePopup(ev.x, ev.y, ev.z, label, st.color, st.size);
         if (ev.kind === 'parry') { activateRing(ev.x, ev.y, ev.z); parrySfx = true; }
         else if (ev.kind === 'defeat') defeatSfx = true;
-        else hitSfx = true;
+        else if (ev.kind === 'damage' || ev.kind === 'blocked' || ev.kind === 'break') hitSfx = true;
+        // heal / phase: visual only (no SFX — heal pulses repeat).
       }
       if (parrySfx) playSfx('parry');
       if (hitSfx) playSfx('hit');

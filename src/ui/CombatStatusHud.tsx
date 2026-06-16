@@ -1,7 +1,7 @@
 import { usePoll } from './usePoll';
 import { useT } from '../i18n/useT';
 import { useSkirmishStore } from '../stores/skirmishStore';
-import { useThreatCombatStore } from '../stores/threatStore';
+import { useThreatCombatStore, liveThreats } from '../stores/threatStore';
 import { useLevelRunStore } from '../stores/levelRunStore';
 import { useEditorZoneStore } from '../stores/editorZoneStore';
 import { isGodMode } from '../stores/debugStore';
@@ -37,6 +37,8 @@ export const CombatStatusHud = () => {
   const levelActive = run.status === 'active' && !!runLevel;
   const zone = levelActive ? runLevel!.zones[run.zoneIndex] : undefined;
   const counter = sk.active && inCounterWindow(); // parry just succeeded — bonus window open
+  // A live boss (bossCore) gets a dedicated bar at the bottom of the screen.
+  const boss = sk.active ? liveThreats.find((b) => b.threatKind === 'bossCore' && !b.dyingAt) : undefined;
   if (!sk.active && !levelActive) return null;
 
   const objective = zone
@@ -44,6 +46,18 @@ export const CombatStatusHud = () => {
     : '';
 
   return (
+   <>
+    {boss && (
+      <div className="pointer-events-none absolute bottom-24 left-1/2 z-[60] w-[min(620px,80vw)] -translate-x-1/2 select-none text-center">
+        <div className="mb-1 flex items-center justify-center gap-2 text-sm font-extrabold tracking-wide text-fuchsia-100 drop-shadow-[0_0_6px_rgba(232,121,249,0.7)]">
+          <span>☣ {boss.displayName ?? t('bossLabel', 'Crisis Core')}</span>
+          {!!boss.phases?.length && <span className="text-[11px] font-semibold text-fuchsia-300">{t('bossPhase', 'Phase')} {Math.min((boss.phaseIndex ?? 0) + 1, boss.phases.length)}/{boss.phases.length}</span>}
+        </div>
+        <div className="h-3 overflow-hidden rounded-full border border-fuchsia-400/50 bg-slate-950/80 shadow-lg">
+          <div className="h-full rounded-full bg-gradient-to-r from-fuchsia-500 to-rose-500 transition-[width] duration-150" style={{ width: `${Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100))}%` }} />
+        </div>
+      </div>
+    )}
     <div className="pointer-events-none absolute left-1/2 top-16 z-[60] -translate-x-1/2 select-none text-center">
       <div className="rounded-lg border border-slate-600/70 bg-slate-950/70 px-4 py-1.5 text-sm shadow-lg backdrop-blur-sm">
         {zone && (
@@ -65,5 +79,6 @@ export const CombatStatusHud = () => {
         </div>
       )}
     </div>
+   </>
   );
 };

@@ -36,7 +36,9 @@ export const FACTORY_SEGMENTS: ZoneSegmentDefinition[] = [
     id: 'mzs_f_combat', missionZoneId: 'mz_factory', title: 'Hostile Machines', description: 'Neutralise the runaway machines.',
     segmentType: 'combatPlaceholder', order: 1, exitPointIds: [], objectiveIds: ['mzo_f_defeat'], completionConditionIds: ['mzc_f_combat'],
     unlocksSegmentIds: ['mzs_f_core'], spawnGroupIds: ['thr_runaway', 'thr_shieldcore'],
-    combatWaves: [['thr_runaway'], ['thr_shieldcore']], // wave 1: runaway machine · wave 2: shield core
+    // wave 1: runaway · wave 2: drone + jammer (ranged/ambush) · wave 3: shield core + repair tower (kill the
+    // healer first) · wave 4: the multi-phase boss.
+    combatWaves: [['thr_runaway'], ['thr_drone', 'thr_jammer'], ['thr_shieldcore', 'thr_repairtower'], ['thr_boss']],
     obstacleIds: ['obs_factory'], supplyStationIds: ['sup_factory'],
     isOptional: false, canReturnToPrevious: false,
     debugAutoComplete: false, editModeMetadata: { markerPosition: [0, 0, 20], color: '#ef4444', tags: ['combat'] },

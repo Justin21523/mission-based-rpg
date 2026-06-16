@@ -8,7 +8,7 @@ import { useEditorSupplyStationStore } from '../../stores/editorSupplyStationSto
 import { useEditorObstacleStore } from '../../stores/editorObstacleStore';
 import { useEditorCoopStore } from '../../stores/editorCoopStore';
 import { CORE_TEAM } from '../../data/characters/coreTeam';
-import { THREAT_KINDS, type ThreatKind, type ThreatBehavior, type ThreatWeakness } from '../../types/threat';
+import { THREAT_KINDS, THREAT_BEHAVIORS, THREAT_WEAKNESSES, ATTACK_EFFECT_TYPES, type ThreatKind, type ThreatBehavior, type ThreatWeakness, type ThreatAttackEffect, type ThreatPhase } from '../../types/threat';
 import { ZONE_KINDS, type ZoneKind } from '../../types/zone';
 import type { ObstacleWeakness } from '../../types/obstacle';
 import { Field, inp, lbl, Check } from './editorShared';
@@ -18,8 +18,18 @@ import { Field, inp, lbl, Check } from './editorShared';
 // supers stay in the 🤖 POLI tab. The skirmish (🧪 Debug → ▶ Combat slice) reads the Enemies list at start.
 type Section = 'enemies' | 'skill' | 'defense' | 'levels' | 'stations' | 'obstacles' | 'coop';
 const num = (v: string, d = 0) => { const n = parseFloat(v); return Number.isNaN(n) ? d : n; };
-const BEHAVIORS: ThreatBehavior[] = ['chaser', 'stationary'];
-const WEAKNESSES: ThreatWeakness[] = ['impact', 'break'];
+const BEHAVIORS = THREAT_BEHAVIORS;             // threat behaviours (full catalogue)
+const WEAKNESSES: ThreatWeakness[] = ['impact', 'break']; // obstacle weaknesses (kept narrow for the obstacle form)
+
+// Build a default attackEffect when the editor switches effect type.
+function defaultEffect(type: ThreatAttackEffect['type']): ThreatAttackEffect {
+  switch (type) {
+    case 'knockback': return { type: 'knockback', strength: 8 };
+    case 'timerDrain': return { type: 'timerDrain', seconds: 2 };
+    case 'slow': return { type: 'slow', factor: 0.5, seconds: 2 };
+    case 'energyDrain': return { type: 'energyDrain', amount: 15 };
+  }
+}
 const SECTION_LABEL: Record<Section, string> = {
   enemies: '👾 Enemies', skill: '💥 Skill', defense: '🛡 Defense',
   levels: '🗺 Levels', stations: '🟢 Stations', obstacles: '🧱 Obstacles', coop: '🤝 Co-op',
@@ -53,6 +63,31 @@ export const CombatEditorTab = () => {
   );
 };
 
+// Boss phase machine editor (rows of atHpPct / statMult / newBehavior / addShield).
+const PhasesEditor = ({ threatId, phases }: { threatId: string; phases?: ThreatPhase[] }) => {
+  const st = useEditorEnemyStore.getState();
+  const list = phases ?? [];
+  const setPhases = (next: ThreatPhase[]) => st.updateThreat(threatId, { phases: next.length ? next : undefined });
+  const patch = (i: number, p: Partial<ThreatPhase>) => { const n = [...list]; n[i] = { ...list[i], ...p }; setPhases(n); };
+  return (
+    <div className="space-y-1 rounded-lg border border-fuchsia-800/40 bg-fuchsia-950/20 p-1.5">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] font-semibold text-fuchsia-200">Boss phases ({list.length})</span>
+        <button onClick={() => setPhases([...list, { atHpPct: 0.6, statMult: 1.3 }])} className="rounded bg-fuchsia-800/40 px-1.5 text-[10px] text-fuchsia-100 hover:bg-fuchsia-700/50">➕ phase</button>
+      </div>
+      {list.map((ph, i) => (
+        <div key={i} className="flex items-end gap-1">
+          <Field label="at hp %"><input type="number" step={0.05} value={ph.atHpPct} onChange={(e) => patch(i, { atHpPct: num(e.target.value, 0.5) })} className={inp} /></Field>
+          <Field label="stat ×"><input type="number" step={0.1} value={ph.statMult} onChange={(e) => patch(i, { statMult: num(e.target.value, 1) })} className={inp} /></Field>
+          <Field label="behavior"><select value={ph.newBehavior ?? ''} onChange={(e) => patch(i, { newBehavior: (e.target.value || undefined) as ThreatBehavior | undefined })} className={inp}><option value="">(keep)</option>{BEHAVIORS.map((b) => <option key={b} value={b}>{b}</option>)}</select></Field>
+          <label className="flex shrink-0 items-center gap-1 pb-1 text-[10px] text-slate-300"><input type="checkbox" checked={!!ph.addShield} onChange={(e) => patch(i, { addShield: e.target.checked })} />shield</label>
+          <button onClick={() => setPhases(list.filter((_, j) => j !== i))} className="shrink-0 rounded px-1 pb-1 text-[11px] text-rose-400 hover:bg-slate-800">🗑</button>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 // ── Enemies (ThreatSpawnDef list) ────────────────────────────────────────────
 const EnemiesSection = () => {
   const threats = useEditorEnemyStore((s) => s.threats);
@@ -79,17 +114,33 @@ const EnemiesSection = () => {
               <Field label="behavior"><select value={t.behavior} onChange={(e) => st.updateThreat(t.id, { behavior: e.target.value as ThreatBehavior })} className={inp}>{BEHAVIORS.map((b) => <option key={b} value={b}>{b}</option>)}</select></Field>
               <Field label="integrity (hp)"><input type="number" step={5} value={t.hp} onChange={(e) => st.updateThreat(t.id, { hp: num(e.target.value, 1) })} className={inp} /></Field>
               <Field label="defense"><input type="number" step={1} value={t.defense} onChange={(e) => st.updateThreat(t.id, { defense: num(e.target.value) })} className={inp} /></Field>
-              <Field label="weakness"><select value={t.weakness} onChange={(e) => st.updateThreat(t.id, { weakness: e.target.value as ThreatWeakness })} className={inp}>{WEAKNESSES.map((w) => <option key={w} value={w}>{w}</option>)}</select></Field>
+              <Field label="weakness"><select value={t.weakness} onChange={(e) => st.updateThreat(t.id, { weakness: e.target.value as ThreatWeakness })} className={inp}>{THREAT_WEAKNESSES.map((w) => <option key={w} value={w}>{w}</option>)}</select></Field>
               <Field label="move speed"><input type="number" step={0.2} value={t.moveSpeed} onChange={(e) => st.updateThreat(t.id, { moveSpeed: num(e.target.value) })} className={inp} /></Field>
               <Field label="aggro range"><input type="number" step={1} value={t.aggroRange} onChange={(e) => st.updateThreat(t.id, { aggroRange: num(e.target.value) })} className={inp} /></Field>
               <Field label="attack range"><input type="number" step={0.5} value={t.attackRange} onChange={(e) => st.updateThreat(t.id, { attackRange: num(e.target.value) })} className={inp} /></Field>
               <Field label="attack rate (s)"><input type="number" step={0.1} value={t.attackRate} onChange={(e) => st.updateThreat(t.id, { attackRate: num(e.target.value, 1) })} className={inp} /></Field>
-              <Field label="attack effect"><select value={eff.type} onChange={(e) => st.updateThreat(t.id, { attackEffect: e.target.value === 'knockback' ? { type: 'knockback', strength: 8 } : { type: 'timerDrain', seconds: 2 } })} className={inp}><option value="knockback">knockback</option><option value="timerDrain">timerDrain</option></select></Field>
-              {eff.type === 'knockback'
-                ? <Field label="knockback strength"><input type="number" step={0.5} value={eff.strength} onChange={(e) => st.updateThreat(t.id, { attackEffect: { type: 'knockback', strength: num(e.target.value) } })} className={inp} /></Field>
-                : <Field label="timer drain (s)"><input type="number" step={0.5} value={eff.seconds} onChange={(e) => st.updateThreat(t.id, { attackEffect: { type: 'timerDrain', seconds: num(e.target.value) } })} className={inp} /></Field>}
+              <Field label="attack effect"><select value={eff.type} onChange={(e) => st.updateThreat(t.id, { attackEffect: defaultEffect(e.target.value as ThreatAttackEffect['type']) })} className={inp}>{ATTACK_EFFECT_TYPES.map((k) => <option key={k} value={k}>{k}</option>)}</select></Field>
+              {eff.type === 'knockback' && <Field label="knockback strength"><input type="number" step={0.5} value={eff.strength} onChange={(e) => st.updateThreat(t.id, { attackEffect: { type: 'knockback', strength: num(e.target.value) } })} className={inp} /></Field>}
+              {eff.type === 'timerDrain' && <Field label="timer drain (s)"><input type="number" step={0.5} value={eff.seconds} onChange={(e) => st.updateThreat(t.id, { attackEffect: { type: 'timerDrain', seconds: num(e.target.value) } })} className={inp} /></Field>}
+              {eff.type === 'slow' && <><Field label="slow ×"><input type="number" step={0.05} value={eff.factor} onChange={(e) => st.updateThreat(t.id, { attackEffect: { type: 'slow', factor: num(e.target.value, 0.5), seconds: eff.seconds } })} className={inp} /></Field>
+                <Field label="slow (s)"><input type="number" step={0.5} value={eff.seconds} onChange={(e) => st.updateThreat(t.id, { attackEffect: { type: 'slow', factor: eff.factor, seconds: num(e.target.value, 2) } })} className={inp} /></Field></>}
+              {eff.type === 'energyDrain' && <Field label="energy drain"><input type="number" step={1} value={eff.amount} onChange={(e) => st.updateThreat(t.id, { attackEffect: { type: 'energyDrain', amount: num(e.target.value, 15) } })} className={inp} /></Field>}
             </div>
             <Check label="shielded (needs Break to expose)" checked={t.shielded} onChange={(v) => st.updateThreat(t.id, { shielded: v })} />
+            {/* Catalogue extras (optional). */}
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="display name"><input value={t.displayName ?? ''} onChange={(e) => st.updateThreat(t.id, { displayName: e.target.value || undefined })} className={inp} placeholder="(boss bar)" /></Field>
+              <Field label="visual scale"><input type="number" step={0.1} value={t.scale ?? 1} onChange={(e) => st.updateThreat(t.id, { scale: num(e.target.value, 1) })} className={inp} /></Field>
+              {(t.threatKind === 'repairTower' || t.threatKind === 'repairUnit') && <>
+                <Field label="heal rate (s)"><input type="number" step={0.5} value={t.healRate ?? 0} onChange={(e) => st.updateThreat(t.id, { healRate: num(e.target.value) })} className={inp} /></Field>
+                <Field label="heal range"><input type="number" step={1} value={t.healRange ?? 8} onChange={(e) => st.updateThreat(t.id, { healRange: num(e.target.value, 8) })} className={inp} /></Field>
+                <Field label="heal amount"><input type="number" step={1} value={t.healAmount ?? 10} onChange={(e) => st.updateThreat(t.id, { healAmount: num(e.target.value, 10) })} className={inp} /></Field>
+              </>}
+              {t.threatKind === 'disasterCore' && <Field label="AoE radius"><input type="number" step={0.5} value={t.aoeRadius ?? 6} onChange={(e) => st.updateThreat(t.id, { aoeRadius: num(e.target.value, 6) })} className={inp} /></Field>}
+              <Field label="env link (on defeat)"><input value={t.linkedEnvState ?? ''} onChange={(e) => st.updateThreat(t.id, { linkedEnvState: e.target.value || undefined })} className={inp} placeholder="(optional)" /></Field>
+              <Field label="incident link"><input value={t.linkedIncidentId ?? ''} onChange={(e) => st.updateThreat(t.id, { linkedIncidentId: e.target.value || undefined })} className={inp} placeholder="(optional)" /></Field>
+            </div>
+            <PhasesEditor threatId={t.id} phases={t.phases} />
             <Field label="spawn offset from player (x / y / z)">
               <div className="flex gap-1">
                 {([0, 1, 2] as const).map((a) => (

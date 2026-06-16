@@ -36,6 +36,19 @@ function stamp(def: ThreatSpawnDef): ThreatEntity {
     nextAttackAt: 0,
     attackEffect: def.attackEffect,
     dyingAt: 0,
+    // Catalogue extras + boss/heal runtime init.
+    displayName: def.displayName,
+    scale: def.scale,
+    healRate: def.healRate,
+    healRange: def.healRange,
+    healAmount: def.healAmount,
+    aoeRadius: def.aoeRadius,
+    linkedEnvState: def.linkedEnvState,
+    linkedIncidentId: def.linkedIncidentId,
+    phases: def.phases,
+    phaseIndex: 0,
+    nextHealAt: 0,
+    baseMoveSpeed: def.moveSpeed,
   };
 }
 

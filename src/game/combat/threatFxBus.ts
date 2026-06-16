@@ -3,12 +3,13 @@
 // and on a player parry; ThreatFxLayer drains it to spawn pooled, billboarded floating popups + play SFX.
 // Pure data + a bounded ring buffer → no per-frame allocation on the consumer side.
 
-export type ThreatFxKind = 'damage' | 'blocked' | 'break' | 'defeat' | 'parry';
+export type ThreatFxKind = 'damage' | 'blocked' | 'break' | 'defeat' | 'parry' | 'heal' | 'phase';
 
 export interface ThreatFxEvent {
   kind: ThreatFxKind;
   x: number; y: number; z: number;
-  amount?: number; // integrity removed (for 'damage')
+  amount?: number;  // integrity removed (for 'damage') / restored (for 'heal')
+  label?: string;   // override text (e.g. 'PHASE 2' for 'phase')
 }
 
 const CAP = 32; // drop oldest beyond this (a hit spree never needs more on screen)
