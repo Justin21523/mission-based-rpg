@@ -25,6 +25,7 @@ import { getCurve, samplePos, sampleTangent, nearestU } from '../path/pathCurve'
 import { getPath } from '../../stores/editorPathStore';
 import { playerHit } from '../combat/playerHitBus';
 import { startParry, setBlocking, startDodge, resolveIncomingHit } from '../combat/defenseState';
+import { triggerFirstCoop } from '../combat/coop';
 import { getSkillConfig } from '../../stores/editorSkillStore';
 import { getDefenseConfig } from '../../stores/editorDefenseStore';
 
@@ -152,6 +153,13 @@ export const Player = () => {
               pos, headingRef.current,
             );
           }
+        }
+        return;
+      }
+      if (e.code === 'KeyN' && !e.repeat) { // co-op fusion — fire the first enabled co-op skill (partner joins briefly)
+        if (!useUiStore.getState().editMode) {
+          const pos = usePlayerStore.getState().position;
+          if (pos) triggerFirstCoop(pos, headingRef.current);
         }
         return;
       }

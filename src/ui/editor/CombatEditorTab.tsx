@@ -6,6 +6,8 @@ import { useEditorDefenseStore } from '../../stores/editorDefenseStore';
 import { useEditorZoneStore } from '../../stores/editorZoneStore';
 import { useEditorSupplyStationStore } from '../../stores/editorSupplyStationStore';
 import { useEditorObstacleStore } from '../../stores/editorObstacleStore';
+import { useEditorCoopStore } from '../../stores/editorCoopStore';
+import { CORE_TEAM } from '../../data/characters/coreTeam';
 import { THREAT_KINDS, type ThreatKind, type ThreatBehavior, type ThreatWeakness } from '../../types/threat';
 import { ZONE_KINDS, type ZoneKind } from '../../types/zone';
 import type { ObstacleWeakness } from '../../types/obstacle';
@@ -14,13 +16,24 @@ import { Field, inp, lbl, Check } from './editorShared';
 // ⚔ Combat tab — authoring for the combat-depth slice: Enemies (ThreatEntity spawns), Skill (attack/charge/break
 // tuning) and Defense (parry/block/dodge tuning). Mirrors the multi-section TracksEditorTab pattern. Character
 // supers stay in the 🤖 POLI tab. The skirmish (🧪 Debug → ▶ Combat slice) reads the Enemies list at start.
-type Section = 'enemies' | 'skill' | 'defense' | 'levels' | 'stations' | 'obstacles';
+type Section = 'enemies' | 'skill' | 'defense' | 'levels' | 'stations' | 'obstacles' | 'coop';
 const num = (v: string, d = 0) => { const n = parseFloat(v); return Number.isNaN(n) ? d : n; };
 const BEHAVIORS: ThreatBehavior[] = ['chaser', 'stationary'];
 const WEAKNESSES: ThreatWeakness[] = ['impact', 'break'];
 const SECTION_LABEL: Record<Section, string> = {
   enemies: '👾 Enemies', skill: '💥 Skill', defense: '🛡 Defense',
-  levels: '🗺 Levels', stations: '🟢 Stations', obstacles: '🧱 Obstacles',
+  levels: '🗺 Levels', stations: '🟢 Stations', obstacles: '🧱 Obstacles', coop: '🤝 Co-op',
+};
+
+// A zone-gate <select>: "(area-resident)" + every zone across all levels.
+const ZoneGateSelect = ({ value, onChange }: { value: string | undefined; onChange: (v: string | undefined) => void }) => {
+  const levels = useEditorZoneStore((s) => s.levels);
+  return (
+    <select value={value ?? ''} onChange={(e) => onChange(e.target.value || undefined)} className={inp}>
+      <option value="">(area-resident)</option>
+      {levels.flatMap((l) => l.zones.map((z) => <option key={z.id} value={z.id}>{l.name} · {z.name}</option>))}
+    </select>
+  );
 };
 
 export const CombatEditorTab = () => {
@@ -35,7 +48,7 @@ export const CombatEditorTab = () => {
         ))}
       </div>
       {section === 'enemies' ? <EnemiesSection /> : section === 'skill' ? <SkillSection /> : section === 'defense' ? <DefenseSection />
-        : section === 'levels' ? <LevelsSection /> : section === 'stations' ? <StationsSection /> : <ObstaclesSection />}
+        : section === 'levels' ? <LevelsSection /> : section === 'stations' ? <StationsSection /> : section === 'obstacles' ? <ObstaclesSection /> : <CoopSection />}
     </div>
   );
 };
@@ -235,6 +248,7 @@ const StationsSection = () => {
             <Field label="radius"><input type="number" step={0.5} value={s.radius} onChange={(e) => st.updateStation(s.id, { radius: num(e.target.value, 3) })} className={inp} /></Field>
             <Field label="restore energy (0 = full)"><input type="number" step={5} value={s.restoreEnergy} onChange={(e) => st.updateStation(s.id, { restoreEnergy: num(e.target.value) })} className={inp} /></Field>
             <Field label="uses (-1 = ∞)"><input type="number" step={1} value={s.usesRemaining} onChange={(e) => st.updateStation(s.id, { usesRemaining: Math.round(num(e.target.value, -1)) })} className={inp} /></Field>
+            <Field label="active in zone"><ZoneGateSelect value={s.zoneId} onChange={(v) => st.updateStation(s.id, { zoneId: v })} /></Field>
           </div>
           <div className="flex flex-wrap gap-3">
             <Check label="enabled" checked={s.enabled} onChange={(v) => st.updateStation(s.id, { enabled: v })} />
@@ -280,6 +294,7 @@ const ObstaclesSection = () => {
             <Field label="integrity (hp)"><input type="number" step={5} value={o.hp} onChange={(e) => st.updateObstacle(o.id, { hp: num(e.target.value, 1) })} className={inp} /></Field>
             <Field label="defense"><input type="number" step={1} value={o.defense} onChange={(e) => st.updateObstacle(o.id, { defense: num(e.target.value) })} className={inp} /></Field>
             <Field label="weakness"><select value={o.weakness} onChange={(e) => st.updateObstacle(o.id, { weakness: e.target.value as ObstacleWeakness })} className={inp}>{WEAKNESSES.map((w) => <option key={w} value={w}>{w}</option>)}</select></Field>
+            <Field label="active in zone"><ZoneGateSelect value={o.zoneId} onChange={(v) => st.updateObstacle(o.id, { zoneId: v })} /></Field>
           </div>
           <div className="flex flex-wrap gap-3">
             <Check label="enabled" checked={o.enabled} onChange={(v) => st.updateObstacle(o.id, { enabled: v })} />
@@ -289,6 +304,39 @@ const ObstaclesSection = () => {
         </div>
       ))}
       <div className="text-[9px] text-slate-500">Attack to clear (impact). Shielded obstacles need B (Break) to expose first. Absolute positions per area.</div>
+    </div>
+  );
+};
+
+// ── Co-op (fusion) skills ────────────────────────────────────────────────────
+const CoopSection = () => {
+  const skills = useEditorCoopStore((s) => s.skills);
+  const st = useEditorCoopStore.getState();
+  const playable = CORE_TEAM.filter((c) => c.modelVehiclePath && c.modelRobotPath);
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between rounded-lg border border-slate-700/60 bg-slate-900/40 px-2 py-1.5">
+        <span className={lbl}>🤝 Co-op Skills ({skills.length})</span>
+        <button onClick={() => st.addSkill()} className="rounded bg-emerald-700/30 px-2 py-0.5 text-[11px] text-emerald-100 hover:bg-emerald-700/50">➕ co-op</button>
+      </div>
+      {skills.map((s) => (
+        <div key={s.id} className="space-y-1.5 rounded-lg border border-slate-700/60 bg-slate-900/40 p-2">
+          <div className="flex items-center gap-1.5">
+            <input type="color" value={s.color} onChange={(e) => st.updateSkill(s.id, { color: e.target.value })} className="h-6 w-7 shrink-0 rounded bg-slate-800" />
+            <input value={s.name} onChange={(e) => st.updateSkill(s.id, { name: e.target.value })} className={inp + ' flex-1'} placeholder="name" />
+            <button onClick={() => st.removeSkill(s.id)} className="rounded px-1 text-[11px] text-rose-400 hover:bg-slate-800">🗑</button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="partner"><select value={s.partnerCharId} onChange={(e) => st.updateSkill(s.id, { partnerCharId: e.target.value })} className={inp}>{playable.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+            <Field label="energy cost"><input type="number" step={1} value={s.energyCost} onChange={(e) => st.updateSkill(s.id, { energyCost: num(e.target.value) })} className={inp} /></Field>
+            <Field label="damage"><input type="number" step={1} value={s.damage} onChange={(e) => st.updateSkill(s.id, { damage: num(e.target.value) })} className={inp} /></Field>
+            <Field label="radius"><input type="number" step={0.5} value={s.radius} onChange={(e) => st.updateSkill(s.id, { radius: num(e.target.value) })} className={inp} /></Field>
+            <Field label="cooldown (s)"><input type="number" step={0.5} value={s.cooldownSec} onChange={(e) => st.updateSkill(s.id, { cooldownSec: num(e.target.value) })} className={inp} /></Field>
+          </div>
+          <Check label="enabled" checked={s.enabled} onChange={(v) => st.updateSkill(s.id, { enabled: v })} />
+        </div>
+      ))}
+      <div className="text-[9px] text-slate-500">Press N in play to fire the first enabled co-op: a fusion burst (hits threats + obstacles) + the partner joins as a brief auto-helping ally. Costs energy, has a cooldown.</div>
     </div>
   );
 };

@@ -10,6 +10,7 @@ export interface SupplyStationDef {
   resetSuperBoost: boolean;   // also end an active super-boost (frees it to re-trigger)
   usesRemaining: number;      // -1 = infinite
   requiresUnlock: boolean;    // disabled while threats are live nearby (must clear first)
+  zoneId?: string;            // gate: only active during this level zone (empty = area-resident, always on)
   color: string;
   label?: string;
   enabled: boolean;

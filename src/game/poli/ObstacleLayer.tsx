@@ -5,6 +5,7 @@ import { useUiStore } from '../../stores/uiStore';
 import { useEditorObstacleStore } from '../../stores/editorObstacleStore';
 import { useObstacleStore, liveObstacles, type LiveObstacle } from '../../stores/obstacleStore';
 import { addSuperDamageSink } from '../combat/applySuperDamage';
+import { useLevelRunStore, currentZone } from '../../stores/levelRunStore';
 
 // Advanced phase — area-resident destructible obstacles. Spawns the current area's obstacle defs into the
 // obstacle runtime, registers its OWN super-damage sink (multi-sink bus), renders each + a shield bubble, and
@@ -13,16 +14,20 @@ export const ObstacleLayer = ({ areaId }: { areaId: string }) => {
   const editMode = useUiStore((s) => s.editMode);
   const defs = useEditorObstacleStore((s) => s.obstacles);
   const version = useObstacleStore((s) => s.version);
-  const here = defs.filter((o) => o.areaId === areaId && o.enabled);
+  // Zone gate: re-spawn the active set when the level zone changes (an obstacle with a zoneId only appears in it).
+  const runStatus = useLevelRunStore((s) => s.status);
+  const runZoneIndex = useLevelRunStore((s) => s.zoneIndex);
+  const curZoneId = currentZone()?.id ?? null;
+  const here = defs.filter((o) => o.areaId === areaId && o.enabled && (!o.zoneId || o.zoneId === curZoneId));
 
-  // (Re)spawn this area's obstacles + register the damage sink for the layer's lifetime / area.
+  // (Re)spawn this area's obstacles + register the damage sink for the layer's lifetime / area / zone.
   useEffect(() => {
     if (editMode) { useObstacleStore.getState().clear(); return; }
     useObstacleStore.getState().spawnFromDefs(here);
     const off = addSuperDamageSink(useObstacleStore.getState().damage);
     return () => { off(); useObstacleStore.getState().clear(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [areaId, editMode, defs]);
+  }, [areaId, editMode, defs, runStatus, runZoneIndex]);
 
   useFrame(() => { if (!editMode) useObstacleStore.getState().removeDead(); });
 
