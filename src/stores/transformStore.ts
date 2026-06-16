@@ -52,6 +52,12 @@ interface TransformState {
   // Fire a super move from the player at `origin` facing `headingRad`. Returns false if on cooldown.
   triggerSuperMove: (move: SuperMove, origin: { x: number; y: number; z: number }, headingRad: number) => boolean;
   celebrate: () => void; // play a one-shot celebrate anim (called on each yokai defeat)
+  // Multi-team / pose showcase — a paused WIP (MultiCharacterHud is not mounted). Minimal state so it compiles.
+  activeTeam: 'poli' | 'superWings';
+  poseModelId: string | null;
+  toggleTeam: () => void;
+  cyclePose: () => void;
+  cycleAnimation: () => void;
 }
 
 // What SuperAbilityFx reads to draw + place the effect (and what was used to damage yokai this pulse).
@@ -65,6 +71,9 @@ export interface SuperFxPayload {
 
 // Per-super cooldown timers (module-level → no re-renders).
 const superCdUntil: Record<string, number> = {};
+
+// Showcase animation index (paused multi-team WIP — MultiCharacterHud unmounted).
+let showcaseAnim = 0;
 
 const DASH_SPEED = 26;
 
@@ -184,5 +193,17 @@ export const useTransformStore = create<TransformState>((set, get) => {
       return true;
     },
     celebrate: () => set({ celebratePulseId: get().celebratePulseId + 1 }),
+
+    // ── Multi-team / pose showcase (paused WIP — MultiCharacterHud unmounted). Minimal, self-consistent. ──
+    activeTeam: 'poli',
+    poseModelId: null,
+    toggleTeam: () => set({ activeTeam: get().activeTeam === 'poli' ? 'superWings' : 'poli' }),
+    cyclePose: () => {
+      const poses = CORE_TEAM.find((c) => c.id === get().charId)?.poseModels ?? [];
+      if (poses.length === 0) { set({ poseModelId: null }); return; }
+      const i = poses.findIndex((p) => p.id === get().poseModelId);
+      set({ poseModelId: poses[(i + 1) % poses.length].id });
+    },
+    cycleAnimation: () => { showcaseAnim = (showcaseAnim + 1) % 1000; set({ celebratePulseId: get().celebratePulseId + 1 }); },
   };
 });

@@ -68,16 +68,31 @@ export interface AnimRule {
   crossfadeSec?: number; // blend time, default 0.2
 }
 
+// A selectable pose/showcase model for a character (Super Wings multi-pose roster). Stored by id; the assetId
+// resolves to a model in the library.
+export interface CharacterPoseModel {
+  id: string;
+  label: string;
+  assetId: string;
+}
+
 export interface CharacterDefinition {
   id: string;
   name: string;
-  nameZhTW: string;
+  nameZhTW?: string;       // optional: the Super Wings roster (paused WIP) omits it; the English name is shown
+  // Optional showcase / multi-team fields (Super Wings roster + pose showcase — a paused WIP).
+  codename?: string;
+  transformationId?: string;
+  cardImage?: string;
+  modelAssetId?: string;
+  planeModelAssetId?: string;
+  poseModels?: CharacterPoseModel[];
   role: string;
   description: string;
   sourceConfidence: SourceConfidence;
   homeAreaId: string;
   color: string;           // hex — used for capsule placeholder and UI
-  dialogueTreeId: string;
+  dialogueTreeId?: string; // optional: the Super Wings roster (paused WIP) has no dialogue tree
   modelRobotPath?: string;   // GLB for robot / humanoid NPC form
   modelVehiclePath?: string; // GLB for vehicle form
   canFly?: boolean;          // playable: can enter flight mode (F) — e.g. Helly the helicopter
