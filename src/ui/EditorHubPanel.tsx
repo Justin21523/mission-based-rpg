@@ -70,7 +70,7 @@ const TAB_DOMAINS: Partial<Record<Tab, string[]>> = {
   environment: ['editorEnvironment', 'editorCollectible'],
   poli: ['editorPoliCharacter', 'editorBoost'],
   landmark: ['editorLandmark'],
-  incident: ['editorIncident', 'editorRandomEvent', 'editorTrafficScenario', 'editorIncidentTemplate'],
+  incident: ['editorIncident', 'editorRandomEvent', 'editorTrafficScenario', 'editorIncidentTemplate', 'editorRescueTemplate'],
   traffic: ['editorTraffic'],
   tools: ['editorTool'],
   world: ['editorWorld', 'editorLayout'],

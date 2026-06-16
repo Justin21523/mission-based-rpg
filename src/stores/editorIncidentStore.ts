@@ -125,7 +125,14 @@ export const useEditorIncidentStore = create<EditorIncidentState>((set, get) => 
 export function getEditorIncidents(): IncidentDefinition[] {
   return useEditorIncidentStore.getState().incidents;
 }
+
+// Ephemeral GENERATED rescue incidents (rule generator) — kept out of the persisted authored list, but resolved
+// by id so the existing rescue runtime (marker render / on-scene rescue) treats them like authored incidents.
+const generatedIncidents = new Map<string, IncidentDefinition>();
+export function registerGeneratedIncident(def: IncidentDefinition): void { generatedIncidents.set(def.id, def); }
+export function removeGeneratedIncident(id: string): void { generatedIncidents.delete(id); }
+
 export function getEditorIncident(id: string | null | undefined): IncidentDefinition | undefined {
   if (!id) return undefined;
-  return useEditorIncidentStore.getState().incidents.find((d) => d.id === id);
+  return useEditorIncidentStore.getState().incidents.find((d) => d.id === id) ?? generatedIncidents.get(id);
 }

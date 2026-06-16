@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { getScenarios, getScenarioDirectorCfg } from '../../stores/editorTrafficScenarioStore';
 import { useIncidentScenarioStore, countActive, getScenarioDef, registerGeneratedDef, removeGeneratedDef, type ScenarioInstance } from '../../stores/incidentScenarioStore';
-import { generateScenario } from './incidentGenerator';
+import { produceTrafficScenario } from './incidentProducer';
 import { validateScenario } from './incidentValidator';
 import { randSeed } from './seededRng';
 import { setGeneratorLastSeed } from '../../stores/editorIncidentTemplateStore';
@@ -186,6 +186,17 @@ export function tick(): void {
   spawnTimer = 0;
   if (store.instances.length >= cfg.maxConcurrent) return;
 
+  const areaIdNow = usePlayerStore.getState().currentAreaId;
+
+  // Auto-generate mode: stage a freshly GENERATED scenario (via the active producer) instead of an authored one.
+  if (cfg.autoGenerate) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const loc = pickLocation(areaIdNow);
+      if (locationOk(loc.pos)) { startGeneratedScenario(undefined, loc); return; }
+    }
+    return;
+  }
+
   const rescues = useRescueLicenseStore.getState().rescuesCompleted;
   const eligible = scenarios.filter((d) => d.enabled
     && countActive(d.id) < d.maxConcurrentInstances
@@ -209,15 +220,15 @@ export function tick(): void {
 // Rule generator → stage. Generates a scenario from a seed (random if omitted), validates it, registers the
 // ephemeral def, and stages it through the normal runner. Returns the seed used (for display / replay), or null
 // if generation/validation failed. Surfaced as the 🎲 Generate / ↻ Replay buttons (Debug + Incidents tab).
-export function startGeneratedScenario(seedArg?: number): number | null {
+export function startGeneratedScenario(seedArg?: number, loc?: { pathId: string; pos: [number, number, number] }): number | null {
   const seed = (seedArg ?? randSeed()) >>> 0;
-  const def = generateScenario(seed);
+  const def = produceTrafficScenario(seed); // active producer (rule now; LLM later) — validated below
   if (!def) return null;
   const v = validateScenario(def);
   if (!v.ok) { if (import.meta.env.DEV) console.warn('[incident] generated scenario invalid:', v.errors); return null; }
   registerGeneratedDef(def);
   setGeneratorLastSeed(seed);
-  startScenario(def.id); // location auto-picked, as for authored scenarios
+  startScenario(def.id, loc); // location auto-picked when loc omitted (as for authored scenarios)
   // Tag the just-created instance with its seed (display / replay).
   const insts = useIncidentScenarioStore.getState().instances;
   const inst = insts[insts.length - 1];

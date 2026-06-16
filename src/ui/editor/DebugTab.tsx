@@ -9,9 +9,10 @@ import { useFlagStore } from '../../stores/flagStore';
 import { useInventoryStore } from '../../stores/inventoryStore';
 import { useIncidentStore } from '../../stores/incidentStore';
 import { getEditorIncidents } from '../../stores/editorIncidentStore';
-import { spawnRandomIncident } from '../../game/incident/spawnIncident';
+import { spawnRandomIncident, startGeneratedRescue } from '../../game/incident/spawnIncident';
 import { startGeneratedScenario } from '../../game/incident/trafficIncidentRunner';
 import { getGeneratorLastSeed } from '../../stores/editorIncidentTemplateStore';
+import { getRescueLastSeed } from '../../stores/editorRescueTemplateStore';
 import { useSkirmishStore } from '../../stores/skirmishStore';
 import { useThreatCombatStore } from '../../stores/threatStore';
 import { useDebugStore } from '../../stores/debugStore';
@@ -219,8 +220,10 @@ const IncidentSection = () => {
       <Head>Incidents · {activeIds.length} active / {defs.length} defined</Head>
       <div className="flex flex-wrap gap-1.5">
         <Btn tone="amber" onClick={() => spawnRandomIncident()}>🚨 Spawn random now</Btn>
-        <Btn tone="violet" onClick={() => startGeneratedScenario()}>🎲 Generate incident</Btn>
-        <Btn tone="slate" onClick={() => { const s = getGeneratorLastSeed(); if (s) startGeneratedScenario(s); }} disabled={getGeneratorLastSeed() === 0}>↻ Replay seed{getGeneratorLastSeed() ? ` (${getGeneratorLastSeed()})` : ''}</Btn>
+        <Btn tone="violet" onClick={() => startGeneratedScenario()}>🎲 Generate traffic</Btn>
+        <Btn tone="slate" onClick={() => { const s = getGeneratorLastSeed(); if (s) startGeneratedScenario(s); }} disabled={getGeneratorLastSeed() === 0}>↻ Replay{getGeneratorLastSeed() ? ` (${getGeneratorLastSeed()})` : ''}</Btn>
+        <Btn tone="violet" onClick={() => startGeneratedRescue()}>🎲 Generate rescue</Btn>
+        <Btn tone="slate" onClick={() => { const s = getRescueLastSeed(); if (s) startGeneratedRescue(s); }} disabled={getRescueLastSeed() === 0}>↻ Replay{getRescueLastSeed() ? ` (${getRescueLastSeed()})` : ''}</Btn>
         <Btn tone="red" onClick={() => useIncidentStore.getState().resetAll()}>♻ Reset incidents</Btn>
       </div>
       <div className="flex flex-wrap gap-1">

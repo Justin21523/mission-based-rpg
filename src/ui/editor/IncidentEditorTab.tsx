@@ -11,7 +11,11 @@ import { getEditorTools } from '../../stores/editorToolStore';
 import { CORE_TEAM } from '../../data/characters/coreTeam';
 import type { IncidentType, RescueStageType } from '../../types/incident';
 import { useEditorIncidentTemplateStore } from '../../stores/editorIncidentTemplateStore';
+import { useEditorRescueTemplateStore } from '../../stores/editorRescueTemplateStore';
 import { startGeneratedScenario } from '../../game/incident/trafficIncidentRunner';
+import { startGeneratedRescue } from '../../game/incident/spawnIncident';
+import { useProducerStore, isProducerAvailable, type ProducerId } from '../../game/incident/incidentProducer';
+import { useEditorTrafficScenarioStore } from '../../stores/editorTrafficScenarioStore';
 import { INCIDENT_CATEGORIES, type IncidentCategory } from '../../types/trafficIncident';
 import { usePoll } from '../usePoll';
 
@@ -233,10 +237,33 @@ const GeneratorPanel = () => {
   const templates = useEditorIncidentTemplateStore((s) => s.templates);
   const lastSeed = useEditorIncidentTemplateStore((s) => s.lastSeed);
   const st = useEditorIncidentTemplateStore.getState();
+  const rescue = useEditorRescueTemplateStore((s) => s.templates);
+  const rescueSeed = useEditorRescueTemplateStore((s) => s.lastSeed);
+  const rst = useEditorRescueTemplateStore.getState();
+  const producer = useProducerStore((s) => s.producer);
+  const autoGen = useEditorTrafficScenarioStore((s) => s.autoGenerate);
   return (
-    <div className="space-y-1.5 rounded-lg border border-violet-700/40 bg-slate-900/40 p-2">
+    <div className="space-y-2 rounded-lg border border-violet-700/40 bg-slate-900/40 p-2">
+      <span className={lbl}>🎲 Incident Generator</span>
+
+      {/* Producer seam + traffic director auto-generate */}
+      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+        <span className="text-slate-400">Producer</span>
+        {(['rule', 'llm'] as ProducerId[]).map((p) => (
+          <button key={p} onClick={() => useProducerStore.getState().setProducer(p)}
+            className={`rounded px-2 py-0.5 ${producer === p ? 'bg-violet-600/40 text-violet-50' : 'bg-slate-800/60 text-slate-300 hover:bg-slate-800'}`}>
+            {p}{p === 'llm' && !isProducerAvailable('llm') ? ' (needs backend)' : ''}
+          </button>
+        ))}
+        <label className="ml-auto flex items-center gap-1 text-slate-300">
+          <input type="checkbox" checked={autoGen} onChange={(e) => useEditorTrafficScenarioStore.getState().setDirector({ autoGenerate: e.target.checked })} />
+          auto-generate (director)
+        </label>
+      </div>
+
+      {/* Traffic templates */}
       <div className="flex items-center justify-between">
-        <span className={lbl}>🎲 Incident Generator</span>
+        <span className="text-[11px] font-semibold text-slate-300">Traffic templates</span>
         <button onClick={() => st.addTemplate()} className="rounded bg-emerald-700/30 px-1.5 text-[11px] text-emerald-100 hover:bg-emerald-700/50">➕</button>
       </div>
       {templates.map((t) => (
@@ -250,11 +277,29 @@ const GeneratorPanel = () => {
           <button onClick={() => st.removeTemplate(t.id)} className="rounded px-1 text-[11px] text-rose-400 hover:bg-slate-800">🗑</button>
         </div>
       ))}
-      <div className="flex gap-1.5 pt-1">
-        <button onClick={() => startGeneratedScenario()} className="flex-1 rounded bg-violet-700/30 px-2 py-1 text-[11px] text-violet-100 hover:bg-violet-700/50">🎲 Generate now</button>
-        <button onClick={() => { if (lastSeed) startGeneratedScenario(lastSeed); }} disabled={!lastSeed} className="flex-1 rounded bg-slate-800/70 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700 disabled:opacity-40">↻ Replay</button>
+      <div className="flex gap-1.5">
+        <button onClick={() => startGeneratedScenario()} className="flex-1 rounded bg-violet-700/30 px-2 py-1 text-[11px] text-violet-100 hover:bg-violet-700/50">🎲 Generate traffic</button>
+        <button onClick={() => { if (lastSeed) startGeneratedScenario(lastSeed); }} disabled={!lastSeed} className="flex-1 rounded bg-slate-800/70 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700 disabled:opacity-40">↻ Replay ({lastSeed || '—'})</button>
       </div>
-      <div className="text-[9px] text-slate-500">Generated incidents stage on a path in the current area and run the timeline/cleanup like authored scenarios. Seed: {lastSeed || '—'}</div>
+
+      {/* Rescue templates */}
+      <div className="flex items-center justify-between pt-1">
+        <span className="text-[11px] font-semibold text-slate-300">Rescue templates</span>
+        <button onClick={() => rst.addTemplate()} className="rounded bg-emerald-700/30 px-1.5 text-[11px] text-emerald-100 hover:bg-emerald-700/50">➕</button>
+      </div>
+      {rescue.map((t) => (
+        <div key={t.id} className="flex items-center gap-1">
+          <input type="checkbox" checked={t.enabled} onChange={(e) => rst.updateTemplate(t.id, { enabled: e.target.checked })} title="enabled" />
+          <input value={t.flavour} onChange={(e) => rst.updateTemplate(t.id, { flavour: e.target.value })} className={inp + ' flex-1'} />
+          <input type="number" min={0} step={0.5} value={t.weight} onChange={(e) => rst.updateTemplate(t.id, { weight: parseFloat(e.target.value) || 0 })} className={inp + ' w-12'} title="weight" />
+          <button onClick={() => rst.removeTemplate(t.id)} className="rounded px-1 text-[11px] text-rose-400 hover:bg-slate-800">🗑</button>
+        </div>
+      ))}
+      <div className="flex gap-1.5">
+        <button onClick={() => startGeneratedRescue()} className="flex-1 rounded bg-violet-700/30 px-2 py-1 text-[11px] text-violet-100 hover:bg-violet-700/50">🎲 Generate rescue</button>
+        <button onClick={() => { if (rescueSeed) startGeneratedRescue(rescueSeed); }} disabled={!rescueSeed} className="flex-1 rounded bg-slate-800/70 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700 disabled:opacity-40">↻ Replay ({rescueSeed || '—'})</button>
+      </div>
+      <div className="text-[9px] text-slate-500">All generated output is validated before staging. LLM producer is a seam (needs a backend proxy) — output would pass the same validator.</div>
     </div>
   );
 };

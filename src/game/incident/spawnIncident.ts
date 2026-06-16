@@ -1,11 +1,15 @@
 import { useIncidentStore } from '../../stores/incidentStore';
 import { useEditorRandomEventStore, incidentCfg } from '../../stores/editorRandomEventStore';
-import { getEditorIncidents } from '../../stores/editorIncidentStore';
+import { getEditorIncidents, registerGeneratedIncident } from '../../stores/editorIncidentStore';
 import { useWorldClockStore } from '../../stores/worldClockStore';
 import { useRescueLicenseStore } from '../../stores/rescueLicenseStore';
 import { usePlayerStore } from '../../stores/playerStore';
 import { playSfx } from '../audio/sfx';
 import { notifyIncident } from './incidentNotify';
+import { produceRescueIncident } from './incidentProducer';
+import { validateRescueIncident } from './incidentValidator';
+import { randSeed } from './seededRng';
+import { setRescueLastSeed } from '../../stores/editorRescueTemplateStore';
 
 const MIN_PLAYER_SPACING = 10; // don't drop a rescue incident right on top of the player
 
@@ -42,4 +46,20 @@ export function spawnRandomIncident(): string | null {
   playSfx('incident');
   notifyIncident('new', chosen.title);
   return chosen.id;
+}
+
+// Rule generator → spawn a RESCUE incident. Produce (active producer) → validate → register the ephemeral def →
+// spawn it through the normal rescue runtime. Returns the seed (for display / replay), or null on failure.
+export function startGeneratedRescue(seedArg?: number): number | null {
+  const seed = (seedArg ?? randSeed()) >>> 0;
+  const def = produceRescueIncident(seed);
+  if (!def) return null;
+  const v = validateRescueIncident(def);
+  if (!v.ok) { if (import.meta.env.DEV) console.warn('[incident] generated rescue invalid:', v.errors); return null; }
+  registerGeneratedIncident(def);
+  setRescueLastSeed(seed);
+  useIncidentStore.getState().spawn(def.id);
+  playSfx('incident');
+  notifyIncident('new', def.title);
+  return seed;
 }

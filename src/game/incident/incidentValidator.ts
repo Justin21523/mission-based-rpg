@@ -1,6 +1,7 @@
 import type { IncidentScenarioDefinition } from '../../types/trafficIncident';
 import { INCIDENT_CATEGORIES } from '../../types/trafficIncident';
 import { getEditorIncident } from '../../stores/editorIncidentStore';
+import type { IncidentDefinition } from '../../types/incident';
 
 // Validate a (generated or authored) IncidentScenarioDefinition before it is staged: schema/enum checks, sane
 // ranges, ≥1 resolution condition, monotonic timeline, and existence of a linked rescue incident. Deterministic
@@ -27,5 +28,22 @@ export function validateScenario(def: IncidentScenarioDefinition): { ok: boolean
     errors.push(`rescueIncidentId "${def.rescueIncidentId}" does not resolve`);
   }
 
+  return { ok: errors.length === 0, errors };
+}
+
+// Validate a (generated or authored) rescue IncidentDefinition before it is spawned.
+export function validateRescueIncident(def: IncidentDefinition): { ok: boolean; errors: string[] } {
+  const errors: string[] = [];
+  if (!def.id) errors.push('missing id');
+  if (!def.title) errors.push('missing title');
+  if (!def.spawnAreaId) errors.push('missing spawnAreaId');
+  if (!Array.isArray(def.markerPosition) || def.markerPosition.length !== 3) errors.push('markerPosition must be [x,y,z]');
+  if (!Array.isArray(def.stages) || def.stages.length === 0) errors.push('needs ≥1 stage');
+  for (const s of def.stages ?? []) {
+    if (s.type !== 'action' && s.type !== 'waypoints') errors.push(`bad stage type "${s.type}"`);
+    if (s.type === 'action' && !(s.actionCount && s.actionCount > 0)) errors.push('action stage needs actionCount > 0');
+    if (s.type === 'waypoints' && !(s.waypointPositions && s.waypointPositions.length > 0)) errors.push('waypoints stage needs ≥1 waypoint');
+  }
+  if (!def.reward || def.reward.exp < 0) errors.push('reward.exp must be ≥ 0');
   return { ok: errors.length === 0, errors };
 }

@@ -6,7 +6,7 @@ import { TRAFFIC_SCENARIO_SEED } from '../data/poli/trafficScenarioSeed';
 // (on/off, attempt interval, global concurrent cap). Auto-persisted; round-trips via the content registry
 // (domain 'editorTrafficScenario') and Undo. Deep timeline edits go through the JSON strip; the UI exposes the
 // top-level fields + per-scenario enable/weight + ▶ trigger.
-interface DirectorCfg { enabled: boolean; intervalSec: number; maxConcurrent: number }
+interface DirectorCfg { enabled: boolean; intervalSec: number; maxConcurrent: number; autoGenerate: boolean }
 
 interface EditorTrafficScenarioState extends DirectorCfg {
   scenarios: IncidentScenarioDefinition[];
@@ -15,14 +15,14 @@ interface EditorTrafficScenarioState extends DirectorCfg {
   updateScenario: (id: string, patch: Partial<IncidentScenarioDefinition>) => void;
   removeScenario: (id: string) => void;
   mergeMissingFromSeed: () => void;
-  importState: (data: { scenarios?: IncidentScenarioDefinition[]; enabled?: boolean; intervalSec?: number; maxConcurrent?: number }) => void;
+  importState: (data: { scenarios?: IncidentScenarioDefinition[]; enabled?: boolean; intervalSec?: number; maxConcurrent?: number; autoGenerate?: boolean }) => void;
   reset: () => void;
 }
 
 const STORAGE_KEY = 'r3f-rpg-builder-poli-trafficscenario-v1';
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const uid = () => `scn_${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
-const DIRECTOR_DEFAULTS: DirectorCfg = { enabled: false, intervalSec: 20, maxConcurrent: 1 };
+const DIRECTOR_DEFAULTS: DirectorCfg = { enabled: false, intervalSec: 20, maxConcurrent: 1, autoGenerate: false };
 
 type Persisted = DirectorCfg & { scenarios: IncidentScenarioDefinition[] };
 function persist(s: Persisted): void {
@@ -40,7 +40,7 @@ function load(): Persisted {
 }
 
 export const useEditorTrafficScenarioStore = create<EditorTrafficScenarioState>((set, get) => {
-  const save = () => { const s = get(); persist({ enabled: s.enabled, intervalSec: s.intervalSec, maxConcurrent: s.maxConcurrent, scenarios: s.scenarios }); };
+  const save = () => { const s = get(); persist({ enabled: s.enabled, intervalSec: s.intervalSec, maxConcurrent: s.maxConcurrent, autoGenerate: s.autoGenerate, scenarios: s.scenarios }); };
   return {
     ...load(),
     setDirector: (patch) => { set(patch); save(); },
@@ -70,6 +70,7 @@ export const useEditorTrafficScenarioStore = create<EditorTrafficScenarioState>(
         enabled: data.enabled ?? get().enabled,
         intervalSec: data.intervalSec ?? get().intervalSec,
         maxConcurrent: data.maxConcurrent ?? get().maxConcurrent,
+        autoGenerate: data.autoGenerate ?? get().autoGenerate,
       });
       save();
     },
@@ -80,5 +81,5 @@ export const useEditorTrafficScenarioStore = create<EditorTrafficScenarioState>(
 export function getScenarios(): IncidentScenarioDefinition[] { return useEditorTrafficScenarioStore.getState().scenarios; }
 export function getScenarioDirectorCfg(): DirectorCfg {
   const s = useEditorTrafficScenarioStore.getState();
-  return { enabled: s.enabled, intervalSec: s.intervalSec, maxConcurrent: s.maxConcurrent };
+  return { enabled: s.enabled, intervalSec: s.intervalSec, maxConcurrent: s.maxConcurrent, autoGenerate: s.autoGenerate };
 }

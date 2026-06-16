@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { getEditorIncidents } from './editorIncidentStore';
+import { getEditorIncident, removeGeneratedIncident } from './editorIncidentStore';
 import { useFlagStore } from './flagStore';
 import type { IncidentDefinition } from '../types/incident';
 
@@ -24,6 +24,7 @@ export const useIncidentStore = create<IncidentState>((set, get) => ({
   resolveIncident: (defId) => {
     useFlagStore.getState().setFlag(`incident_resolved_${defId}`);
     set({ activeIds: get().activeIds.filter((x) => x !== defId) });
+    removeGeneratedIncident(defId); // drop the ephemeral generated def (no-op for authored)
   },
   resetAll: () => {
     const fs = useFlagStore.getState();
@@ -35,10 +36,11 @@ export const useIncidentStore = create<IncidentState>((set, get) => ({
     set({ activeIds: [] });
   },
   getActiveForArea: (areaId) => {
-    const active = get().activeIds;
-    return getEditorIncidents().filter(
-      (d) => active.includes(d.id) && d.spawnAreaId === areaId
-        && !useFlagStore.getState().hasFlag(`incident_resolved_${d.id}`),
-    );
+    const out: IncidentDefinition[] = [];
+    for (const id of get().activeIds) {
+      const d = getEditorIncident(id); // resolves authored OR generated
+      if (d && d.spawnAreaId === areaId && !useFlagStore.getState().hasFlag(`incident_resolved_${id}`)) out.push(d);
+    }
+    return out;
   },
 }));

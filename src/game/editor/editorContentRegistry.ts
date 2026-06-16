@@ -31,6 +31,7 @@ import { useEditorZoneStore } from '../../stores/editorZoneStore';
 import { useEditorSupplyStationStore } from '../../stores/editorSupplyStationStore';
 import { useEditorObstacleStore } from '../../stores/editorObstacleStore';
 import { useEditorIncidentTemplateStore } from '../../stores/editorIncidentTemplateStore';
+import { useEditorRescueTemplateStore } from '../../stores/editorRescueTemplateStore';
 import { ABILITY_TYPES } from '../../types/character';
 import { COLLECTIBLE_SHAPES } from '../../types/collectible';
 import { useRescueLicenseStore } from '../../stores/rescueLicenseStore';
@@ -56,6 +57,7 @@ export const EDITOR_STORES: { subscribe: (cb: () => void) => () => void }[] = [
   useEditorCollisionStore, useEditorAnimationStore, useEditorSurfaceStore, useEditorPathFollowerStore,
   useEditorTrafficScenarioStore, useEditorEnemyStore, useEditorSkillStore, useEditorDefenseStore,
   useEditorZoneStore, useEditorSupplyStationStore, useEditorObstacleStore, useEditorIncidentTemplateStore,
+  useEditorRescueTemplateStore,
 ];
 
 // Kit — a single registry describing every editable content domain (each backed by its own store) with
@@ -318,6 +320,14 @@ export const EDITOR_CONTENT_DOMAINS: EditorContentDomain[] = [
     deserialize: (data) => { if (isObj(data)) useEditorIncidentTemplateStore.getState().importState(data as never); },
     clear: () => useEditorIncidentTemplateStore.getState().reset(),
     summary: () => `${useEditorIncidentTemplateStore.getState().templates.length} incident templates`,
+  },
+  {
+    id: 'editorRescueTemplate',
+    label: 'Rescue Generator',
+    serialize: () => { const s = useEditorRescueTemplateStore.getState(); return { templates: s.templates, lastSeed: s.lastSeed }; },
+    deserialize: (data) => { if (isObj(data)) useEditorRescueTemplateStore.getState().importState(data as never); },
+    clear: () => useEditorRescueTemplateStore.getState().reset(),
+    summary: () => `${useEditorRescueTemplateStore.getState().templates.length} rescue templates`,
   },
   {
     id: 'editorCollectible',
