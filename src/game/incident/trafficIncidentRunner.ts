@@ -1,6 +1,10 @@
 import { Vector3 } from 'three';
 import { getScenarios, getScenarioDirectorCfg } from '../../stores/editorTrafficScenarioStore';
-import { useIncidentScenarioStore, countActive, type ScenarioInstance } from '../../stores/incidentScenarioStore';
+import { useIncidentScenarioStore, countActive, getScenarioDef, registerGeneratedDef, removeGeneratedDef, type ScenarioInstance } from '../../stores/incidentScenarioStore';
+import { generateScenario } from './incidentGenerator';
+import { validateScenario } from './incidentValidator';
+import { randSeed } from './seededRng';
+import { setGeneratorLastSeed } from '../../stores/editorIncidentTemplateStore';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useFlagStore } from '../../stores/flagStore';
 import { useWorldClockStore } from '../../stores/worldClockStore';
@@ -67,7 +71,7 @@ function locationOk(pos: [number, number, number]): boolean {
 // Start a scenario instance now (used by the auto-loop + the Debug ▶ trigger). Auto-loop passes a pre-picked,
 // spacing-checked location; the Debug trigger lets it pick its own.
 export function startScenario(scenarioId: string, loc?: { pathId: string; pos: [number, number, number] }): void {
-  const def = getScenarios().find((d) => d.id === scenarioId);
+  const def = getScenarioDef(scenarioId); // authored OR generated
   if (!def) return;
   const areaId = usePlayerStore.getState().currentAreaId;
   const { pathId, pos } = loc ?? pickLocation(areaId);
@@ -96,6 +100,8 @@ function resolveInstance(inst: ScenarioInstance, def: IncidentScenarioDefinition
   useIncidentFollowerStore.getState().removeForInstance(live.instanceId);
   store.end(live.instanceId);
   lastResolved.set(live.scenarioId, nowSec());
+  // Drop the ephemeral generated def once no instance references it (no leak; no-op for authored ids).
+  if (!useIncidentScenarioStore.getState().instances.some((x) => x.scenarioId === live.scenarioId)) removeGeneratedDef(live.scenarioId);
 
   if (def && cause === 'player') {
     // Success — severity-scaled coins + a speed bonus (faster response = more), optional trust ↑.
@@ -142,7 +148,7 @@ export function tick(): void {
 
   // Advance + resolve active instances (snapshot first; resolveInstance mutates the store).
   for (const inst of [...store.instances]) {
-    const def = scenarios.find((d) => d.id === inst.scenarioId);
+    const def = getScenarioDef(inst.scenarioId); // authored OR generated
     if (!def) { resolveInstance(inst, undefined, null); continue; }
     const elapsed = t - inst.startTime;
     let ran = inst.ranSteps;
@@ -198,4 +204,23 @@ export function tick(): void {
     const loc = pickLocation(areaId);
     if (locationOk(loc.pos)) { startScenario(chosen.id, loc); return; }
   }
+}
+
+// Rule generator → stage. Generates a scenario from a seed (random if omitted), validates it, registers the
+// ephemeral def, and stages it through the normal runner. Returns the seed used (for display / replay), or null
+// if generation/validation failed. Surfaced as the 🎲 Generate / ↻ Replay buttons (Debug + Incidents tab).
+export function startGeneratedScenario(seedArg?: number): number | null {
+  const seed = (seedArg ?? randSeed()) >>> 0;
+  const def = generateScenario(seed);
+  if (!def) return null;
+  const v = validateScenario(def);
+  if (!v.ok) { if (import.meta.env.DEV) console.warn('[incident] generated scenario invalid:', v.errors); return null; }
+  registerGeneratedDef(def);
+  setGeneratorLastSeed(seed);
+  startScenario(def.id); // location auto-picked, as for authored scenarios
+  // Tag the just-created instance with its seed (display / replay).
+  const insts = useIncidentScenarioStore.getState().instances;
+  const inst = insts[insts.length - 1];
+  if (inst && inst.scenarioId === def.id) useIncidentScenarioStore.getState().update(inst.instanceId, { seed });
+  return seed;
 }

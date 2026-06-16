@@ -10,6 +10,10 @@ import { Field, inp, lbl, csv, parseCsv, useAreaOptions, useNpcOptions } from '.
 import { getEditorTools } from '../../stores/editorToolStore';
 import { CORE_TEAM } from '../../data/characters/coreTeam';
 import type { IncidentType, RescueStageType } from '../../types/incident';
+import { useEditorIncidentTemplateStore } from '../../stores/editorIncidentTemplateStore';
+import { startGeneratedScenario } from '../../game/incident/trafficIncidentRunner';
+import { INCIDENT_CATEGORIES, type IncidentCategory } from '../../types/trafficIncident';
+import { usePoll } from '../usePoll';
 
 const TIME_OPTS = ['any', 'dawn', 'day', 'evening', 'night'];
 const WEATHER_OPTS = ['any', 'clear', 'rain', 'fog', 'storm'];
@@ -83,6 +87,8 @@ export const IncidentEditorTab = () => {
             </select>
           </Field>
         </div>
+
+        <GeneratorPanel />
       </div>
 
       {/* ── Right: selected incident ── */}
@@ -216,6 +222,39 @@ export const IncidentEditorTab = () => {
       </div>
       </div>
       <TrafficScenarioEditor />
+    </div>
+  );
+};
+
+// Rule-based incident generator — template list + a generate/replay control. Generated incidents run through the
+// existing traffic-incident director (timeline / resolve / cleanup); the seed makes a generation reproducible.
+const GeneratorPanel = () => {
+  usePoll(250);
+  const templates = useEditorIncidentTemplateStore((s) => s.templates);
+  const lastSeed = useEditorIncidentTemplateStore((s) => s.lastSeed);
+  const st = useEditorIncidentTemplateStore.getState();
+  return (
+    <div className="space-y-1.5 rounded-lg border border-violet-700/40 bg-slate-900/40 p-2">
+      <div className="flex items-center justify-between">
+        <span className={lbl}>🎲 Incident Generator</span>
+        <button onClick={() => st.addTemplate()} className="rounded bg-emerald-700/30 px-1.5 text-[11px] text-emerald-100 hover:bg-emerald-700/50">➕</button>
+      </div>
+      {templates.map((t) => (
+        <div key={t.id} className="flex items-center gap-1">
+          <input type="checkbox" checked={t.enabled} onChange={(e) => st.updateTemplate(t.id, { enabled: e.target.checked })} title="enabled" />
+          <input value={t.flavour} onChange={(e) => st.updateTemplate(t.id, { flavour: e.target.value })} className={inp + ' flex-1'} />
+          <select value={t.category} onChange={(e) => st.updateTemplate(t.id, { category: e.target.value as IncidentCategory })} className={inp + ' w-24'}>
+            {INCIDENT_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <input type="number" min={0} step={0.5} value={t.weight} onChange={(e) => st.updateTemplate(t.id, { weight: parseFloat(e.target.value) || 0 })} className={inp + ' w-12'} title="weight" />
+          <button onClick={() => st.removeTemplate(t.id)} className="rounded px-1 text-[11px] text-rose-400 hover:bg-slate-800">🗑</button>
+        </div>
+      ))}
+      <div className="flex gap-1.5 pt-1">
+        <button onClick={() => startGeneratedScenario()} className="flex-1 rounded bg-violet-700/30 px-2 py-1 text-[11px] text-violet-100 hover:bg-violet-700/50">🎲 Generate now</button>
+        <button onClick={() => { if (lastSeed) startGeneratedScenario(lastSeed); }} disabled={!lastSeed} className="flex-1 rounded bg-slate-800/70 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700 disabled:opacity-40">↻ Replay</button>
+      </div>
+      <div className="text-[9px] text-slate-500">Generated incidents stage on a path in the current area and run the timeline/cleanup like authored scenarios. Seed: {lastSeed || '—'}</div>
     </div>
   );
 };

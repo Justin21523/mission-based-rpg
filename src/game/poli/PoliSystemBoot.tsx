@@ -13,6 +13,7 @@ import { useEditorEnemyStore } from '../../stores/editorEnemyStore';
 import { useEditorZoneStore } from '../../stores/editorZoneStore';
 import { useEditorSupplyStationStore } from '../../stores/editorSupplyStationStore';
 import { useEditorObstacleStore } from '../../stores/editorObstacleStore';
+import { useEditorIncidentTemplateStore } from '../../stores/editorIncidentTemplateStore';
 import { seedPoliWorld } from './seedPoliWorld';
 import { seedWorld } from './seedWorld';
 import { bootReactionEngine } from '../collision/reactionEngine';
@@ -38,6 +39,7 @@ export const PoliSystemBoot = () => {
     useEditorZoneStore.getState().mergeMissingFromSeed();
     useEditorSupplyStationStore.getState().mergeMissingFromSeed();
     useEditorObstacleStore.getState().mergeMissingFromSeed();
+    useEditorIncidentTemplateStore.getState().mergeMissingFromSeed();
     seedPoliWorld();
     seedWorld();
     bootReactionEngine(); // Phase C — collision reaction rules live in Play Mode

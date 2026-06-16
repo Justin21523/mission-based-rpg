@@ -30,6 +30,7 @@ import { useEditorDefenseStore, getDefenseConfig } from '../../stores/editorDefe
 import { useEditorZoneStore } from '../../stores/editorZoneStore';
 import { useEditorSupplyStationStore } from '../../stores/editorSupplyStationStore';
 import { useEditorObstacleStore } from '../../stores/editorObstacleStore';
+import { useEditorIncidentTemplateStore } from '../../stores/editorIncidentTemplateStore';
 import { ABILITY_TYPES } from '../../types/character';
 import { COLLECTIBLE_SHAPES } from '../../types/collectible';
 import { useRescueLicenseStore } from '../../stores/rescueLicenseStore';
@@ -54,7 +55,7 @@ export const EDITOR_STORES: { subscribe: (cb: () => void) => () => void }[] = [
   useEditorBoostStore, useJinResearchStore, useEditorPathStore, useEditorBoostPadStore,
   useEditorCollisionStore, useEditorAnimationStore, useEditorSurfaceStore, useEditorPathFollowerStore,
   useEditorTrafficScenarioStore, useEditorEnemyStore, useEditorSkillStore, useEditorDefenseStore,
-  useEditorZoneStore, useEditorSupplyStationStore, useEditorObstacleStore,
+  useEditorZoneStore, useEditorSupplyStationStore, useEditorObstacleStore, useEditorIncidentTemplateStore,
 ];
 
 // Kit — a single registry describing every editable content domain (each backed by its own store) with
@@ -309,6 +310,14 @@ export const EDITOR_CONTENT_DOMAINS: EditorContentDomain[] = [
     deserialize: (data) => { if (isObj(data)) useEditorObstacleStore.getState().importState(data as never); },
     clear: () => useEditorObstacleStore.getState().reset(),
     summary: () => `${useEditorObstacleStore.getState().obstacles.length} obstacles`,
+  },
+  {
+    id: 'editorIncidentTemplate',
+    label: 'Incident Generator',
+    serialize: () => { const s = useEditorIncidentTemplateStore.getState(); return { templates: s.templates, lastSeed: s.lastSeed }; },
+    deserialize: (data) => { if (isObj(data)) useEditorIncidentTemplateStore.getState().importState(data as never); },
+    clear: () => useEditorIncidentTemplateStore.getState().reset(),
+    summary: () => `${useEditorIncidentTemplateStore.getState().templates.length} incident templates`,
   },
   {
     id: 'editorCollectible',
