@@ -12,6 +12,9 @@ let booted = false;
 const lastFire = new Map<string, number>();      // ruleId → seconds (cooldown)
 const firedOnce = new Set<string>();             // `ruleId|sourceId|targetId` (oncePerContact)
 
+// Last collision rule that fired — surfaced in the Debug state overlay (one assignment; no per-frame cost).
+export const lastReaction = { ruleName: '', sourceType: '', targetType: '', at: 0 };
+
 function now(): number { return (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000; }
 
 function hasAll(have: string[], need?: string[]): boolean {
@@ -62,6 +65,7 @@ function handle(e: GameplayCollisionEvent): void {
       firedOnce.add(key);
     }
     lastFire.set(r.id, t);
+    lastReaction.ruleName = r.name; lastReaction.sourceType = e.sourceType; lastReaction.targetType = e.targetType; lastReaction.at = t;
     for (const action of r.actions) runReactionAction(action, e);
   }
 }

@@ -14,6 +14,8 @@ interface DebugState {
   godMode: boolean;
   setGodMode: (b: boolean) => void;
   toggleGodMode: () => void;
+  showOverlay: boolean;          // live state read-out (DebugOverlay) — visible during play
+  toggleOverlay: () => void;
 }
 
 function load(): boolean {
@@ -26,6 +28,8 @@ export const useDebugStore = create<DebugState>((set, get) => ({
   godMode: load(),
   setGodMode: (b) => { set({ godMode: b }); persist(b); },
   toggleGodMode: () => { const b = !get().godMode; set({ godMode: b }); persist(b); },
+  showOverlay: false, // session-only (not persisted)
+  toggleOverlay: () => set({ showOverlay: !get().showOverlay }),
 }));
 
 // Non-reactive read for runtime use-sites (cooldown / energy / fail gates).

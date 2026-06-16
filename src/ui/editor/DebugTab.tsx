@@ -250,6 +250,7 @@ const CombatSliceSection = () => {
   const active = sk.active;
   const threats = useThreatCombatStore.getState().active;
   const god = useDebugStore((s) => s.godMode);
+  const overlay = useDebugStore((s) => s.showOverlay);
   const levels = useEditorZoneStore((s) => s.levels);
   const run = useLevelRunStore.getState();
   const runLevel = levels.find((l) => l.id === run.levelId);
@@ -259,6 +260,7 @@ const CombatSliceSection = () => {
       <Head>Combat slice {active ? `· ${threats} threat(s) · ${sk.timeLeft.toFixed(0)}s${sk.outcome === 'won' ? ' · WON' : ''}` : '· idle'}</Head>
       <div className="flex flex-wrap gap-1.5">
         <Btn tone={god ? 'emerald' : 'slate'} onClick={() => useDebugStore.getState().toggleGodMode()}>👑 God Mode {god ? 'on' : 'off'}</Btn>
+        <Btn tone={overlay ? 'emerald' : 'slate'} onClick={() => useDebugStore.getState().toggleOverlay()}>📊 State overlay {overlay ? 'on' : 'off'}</Btn>
         <Btn tone="emerald" onClick={() => useSkirmishStore.getState().start()}>▶ Combat slice</Btn>
         <Btn tone="amber" onClick={() => useSkirmishStore.getState().retry()} disabled={!active}>↺ Retry</Btn>
         <Btn tone="red" onClick={() => useSkirmishStore.getState().stop()} disabled={!active}>■ Stop</Btn>
