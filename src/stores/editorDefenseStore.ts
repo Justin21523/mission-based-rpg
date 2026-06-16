@@ -8,6 +8,9 @@ export interface DefenseConfig {
   counterWindowSec: number;   // counter window opened by a successful parry
   blockKnockbackMult: number; // knockback multiplier while blocking (0 = none, 1 = full)
   parryEnergyReward: number;  // energy gained on a clean parry
+  telegraphSec: number;       // threat attack wind-up time (the red-ring tell before a hit lands)
+  parrySlowmoSec: number;     // brief slow-mo "moment" granted by a clean parry
+  parryCounterDamage: number; // damage of the auto counter-burst on a clean parry
 }
 
 interface EditorDefenseState extends DefenseConfig {
@@ -23,6 +26,9 @@ const DEFAULTS: DefenseConfig = {
   counterWindowSec: 0.6,
   blockKnockbackMult: 0.35,
   parryEnergyReward: 20,
+  telegraphSec: 0.5,
+  parrySlowmoSec: 0.45,
+  parryCounterDamage: 40,
 };
 
 function persist(s: DefenseConfig): void { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch { /* ignore */ } }
@@ -33,6 +39,7 @@ function load(): DefenseConfig {
 const pick = (s: EditorDefenseState): DefenseConfig => ({
   parryWindowSec: s.parryWindowSec, dodgeIFramesSec: s.dodgeIFramesSec, counterWindowSec: s.counterWindowSec,
   blockKnockbackMult: s.blockKnockbackMult, parryEnergyReward: s.parryEnergyReward,
+  telegraphSec: s.telegraphSec, parrySlowmoSec: s.parrySlowmoSec, parryCounterDamage: s.parryCounterDamage,
 });
 
 export const useEditorDefenseStore = create<EditorDefenseState>((set, get) => ({

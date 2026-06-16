@@ -41,6 +41,12 @@ export interface ThreatEntity {
   nextAttackAt: number;      // perf-time the next attack is allowed
   attackEffect: ThreatAttackEffect;
   dyingAt: number;           // 0 = alive; else perf-time the neutralize poof started
+  // Game-feel runtime fields (set by the layer/store; not authored in ThreatSpawnDef, so stamping is unchanged).
+  lastHitAt?: number;        // perf-time of the last landed hit — drives the white hit-flash shell
+  windUpUntil?: number;      // perf-time a telegraphed attack lands (0/undefined = not winding up)
+  knockUntil?: number;       // perf-time the hit-knockback shove ends
+  knockX?: number;           // knockback velocity (decays to knockUntil)
+  knockZ?: number;
 }
 
 // Authoring template a seed/editor produces; the layer stamps a live ThreatEntity from it at spawn.

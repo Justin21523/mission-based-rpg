@@ -11,6 +11,8 @@ export type SfxName =
   | 'rescueFail'
   | 'incident'
   | 'questComplete'
+  | 'hit'
+  | 'parry'
   | 'ui';
 
 interface Note { freq: number; dur: number; type: OscillatorType; delay: number; gain?: number; sweepTo?: number; }
@@ -47,6 +49,13 @@ const CUES: Record<SfxName, Note[]> = {
   questComplete: [
     { freq: 659, dur: 0.1, type: 'triangle', delay: 0 },
     { freq: 988, dur: 0.18, type: 'triangle', delay: 0.1 },
+  ],
+  // Short bright tick — a landed combat hit (punchy, non-jarring).
+  hit: [{ freq: 240, dur: 0.07, type: 'square', delay: 0, gain: 0.5, sweepTo: 160 }],
+  // Clean two-tone "ting!" — a successful parry.
+  parry: [
+    { freq: 1320, dur: 0.06, type: 'triangle', delay: 0, gain: 0.6 },
+    { freq: 1760, dur: 0.12, type: 'triangle', delay: 0.05, gain: 0.6 },
   ],
   // Tiny click — generic UI.
   ui: [{ freq: 520, dur: 0.05, type: 'sine', delay: 0, gain: 0.4 }],

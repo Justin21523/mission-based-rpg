@@ -142,6 +142,9 @@ const DefenseSection = () => {
         <Field label="counter window (s)"><input type="number" step={0.1} value={c.counterWindowSec} onChange={(e) => set({ counterWindowSec: num(e.target.value, 0.6) })} className={inp} /></Field>
         <Field label="block knockback ×"><input type="number" step={0.05} value={c.blockKnockbackMult} onChange={(e) => set({ blockKnockbackMult: num(e.target.value) })} className={inp} /></Field>
         <Field label="parry energy reward"><input type="number" step={1} value={c.parryEnergyReward} onChange={(e) => set({ parryEnergyReward: num(e.target.value) })} className={inp} /></Field>
+        <Field label="telegraph (s)"><input type="number" step={0.05} value={c.telegraphSec} onChange={(e) => set({ telegraphSec: num(e.target.value, 0.5) })} className={inp} /></Field>
+        <Field label="parry slow-mo (s)"><input type="number" step={0.05} value={c.parrySlowmoSec} onChange={(e) => set({ parrySlowmoSec: num(e.target.value, 0.45) })} className={inp} /></Field>
+        <Field label="parry counter dmg"><input type="number" step={1} value={c.parryCounterDamage} onChange={(e) => set({ parryCounterDamage: num(e.target.value, 40) })} className={inp} /></Field>
       </div>
       <button onClick={() => useEditorDefenseStore.getState().reset()} className="rounded bg-slate-800/70 px-2 py-0.5 text-[11px] text-slate-300 hover:bg-slate-700">↺ reset to defaults</button>
       <div className="text-[9px] text-slate-500">Z = tap to parry (negate + reward energy + counter window) / hold to block (softens knockback). X = dodge (i-frames). The player never dies — hits only knock back / drain the timer.</div>

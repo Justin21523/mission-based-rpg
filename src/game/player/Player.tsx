@@ -25,6 +25,9 @@ import { getCurve, samplePos, sampleTangent, nearestU } from '../path/pathCurve'
 import { getPath } from '../../stores/editorPathStore';
 import { playerHit } from '../combat/playerHitBus';
 import { startParry, setBlocking, startDodge, resolveIncomingHit } from '../combat/defenseState';
+import { triggerSlowmo } from '../combat/combatTime';
+import { pushThreatFx } from '../combat/threatFxBus';
+import { applySuperDamage } from '../combat/applySuperDamage';
 import { triggerFirstCoop } from '../combat/coop';
 import { getSkillConfig } from '../../stores/editorSkillStore';
 import { getDefenseConfig } from '../../stores/editorDefenseStore';
@@ -455,7 +458,18 @@ export const Player = () => {
       const outcome = resolveIncomingHit(); // 'parried' | 'blocked' | 'dodged' | 'hit'
       const def = getDefenseConfig();
       if (outcome === 'parried' || outcome === 'dodged') {
-        if (outcome === 'parried') useBoostStore.getState().gainEnergy(def.parryEnergyReward); // reward a clean parry
+        if (outcome === 'parried') {
+          // Parry payoff: bonus energy + a slow-mo "moment" + a PARRY! ring + an auto counter-burst that staggers
+          // the attacker (reuses the multi-sink combat damage; opens the counter window via resolveIncomingHit).
+          useBoostStore.getState().gainEnergy(def.parryEnergyReward);
+          triggerSlowmo(def.parrySlowmoSec);
+          pushThreatFx({ kind: 'parry', x: p.x, y: p.y + 1.2, z: p.z });
+          applySuperDamage({
+            kind: 'nova', x: p.x, y: p.y, z: p.z,
+            dirX: Math.sin(headingRef.current), dirZ: Math.cos(headingRef.current),
+            damage: def.parryCounterDamage, radius: 5.5, range: 5.5, count: 1,
+          });
+        }
       } else {
         const mult = outcome === 'blocked' ? def.blockKnockbackMult : 1; // block softens the shove
         stun.current.until = performance.now() / 1000 + 0.35;

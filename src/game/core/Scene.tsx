@@ -19,6 +19,7 @@ import { SkidMarks } from '../player/SkidMarks';
 import { AbilityFx } from '../player/AbilityFx';
 import { SuperAbilityFx } from '../player/SuperAbilityFx';
 import { KillFxLayer } from '../player/KillFxLayer';
+import { ThreatFxLayer } from '../player/ThreatFxLayer';
 import { SummonLayer } from '../poli/SummonLayer';
 import { AfterimageLayer } from '../player/AfterimageLayer';
 import { TransformationHost } from '../transformation/TransformationHost';
@@ -84,6 +85,7 @@ export const Scene = () => {
           <AbilityFx />
           <SuperAbilityFx />
           <KillFxLayer />
+          <ThreatFxLayer />
           <SummonLayer />
           <AfterimageLayer />
         </>

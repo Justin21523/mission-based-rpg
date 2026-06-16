@@ -5,6 +5,7 @@ import { useThreatCombatStore } from '../stores/threatStore';
 import { useLevelRunStore } from '../stores/levelRunStore';
 import { useEditorZoneStore } from '../stores/editorZoneStore';
 import { isGodMode } from '../stores/debugStore';
+import { inCounterWindow } from '../game/combat/defenseState';
 
 // Combat / zone status HUD (top-centre) — surfaces the skirmish + level-run state in normal play (no Debug
 // panel needed). Polled like BoostMeterHud. Shows threats + timer during a fight, the current zone + objective
@@ -35,6 +36,7 @@ export const CombatStatusHud = () => {
 
   const levelActive = run.status === 'active' && !!runLevel;
   const zone = levelActive ? runLevel!.zones[run.zoneIndex] : undefined;
+  const counter = sk.active && inCounterWindow(); // parry just succeeded — bonus window open
   if (!sk.active && !levelActive) return null;
 
   const objective = zone
@@ -57,6 +59,11 @@ export const CombatStatusHud = () => {
           </div>
         )}
       </div>
+      {counter && (
+        <div className="mt-2 animate-pulse text-base font-extrabold tracking-wide text-cyan-200 drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]">
+          ✦ {t('combatCounter', 'COUNTER!')}
+        </div>
+      )}
     </div>
   );
 };
