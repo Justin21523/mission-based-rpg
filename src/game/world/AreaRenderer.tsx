@@ -34,6 +34,7 @@ import { LevelZoneLayer } from '../poli/LevelZoneLayer';
 import { SupplyStationLayer } from '../poli/SupplyStationLayer';
 import { ObstacleLayer } from '../poli/ObstacleLayer';
 import { MissionZoneMarkerLayer } from '../mission-zones/MissionZoneMarkerLayer';
+import { MissionZoneCombatBridge } from '../mission-zones/MissionZoneCombatBridge';
 import { BoostPadLayer } from '../poli/BoostPadLayer';
 import { PathDebugLayer } from '../poli/PathDebugLayer';
 import { PathModelLayer } from '../poli/PathModelLayer';
@@ -115,6 +116,7 @@ export const AreaRenderer = ({ areaId }: { areaId: string }) => {
       <SupplyStationLayer areaId={areaId} />
       <ObstacleLayer areaId={areaId} />
       <MissionZoneMarkerLayer areaId={areaId} />
+      <MissionZoneCombatBridge />
       {/* POLI Phase B: BoostPads (walk-on speed/path triggers) + curve-path debug rendering. */}
       <BoostPadLayer areaId={areaId} />
       <PathModelLayer areaId={areaId} />

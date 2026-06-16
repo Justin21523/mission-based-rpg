@@ -3,7 +3,7 @@ import type {
   MissionZoneDefinition, ZoneSegmentDefinition, ZoneObjectiveDefinition,
   ZoneCompletionCondition, ZoneUnlockRule,
 } from '../types/missionZone';
-import { MISSION_ZONE_SEED } from '../data/mission-zones/harborEmergencyRoute';
+import { MISSION_ZONE_SEED } from '../data/mission-zones';
 
 // 🧭 Mission Zones — authoring data for the Advanced Mission Zone system. Flat, id-referenced collections (zones
 // reference segments/objectives/conditions/unlock-rules by id, matching the spec). List store; localStorage.
@@ -105,10 +105,22 @@ export const useEditorMissionZoneStore = create<EditorMissionZoneState>((set, ge
       }); save();
     },
     mergeMissingFromSeed: () => {
-      const have = new Set(get().zones.map((z) => z.id));
-      if (have.has('mz_harbor')) return;
+      // Add any seed zone not present (by id) + union its segments/objectives/conditions/unlock-rules by id.
       const s = MISSION_ZONE_SEED;
-      set({ zones: [...get().zones, ...clone(s.zones)], segments: [...get().segments, ...clone(s.segments)], objectives: [...get().objectives, ...clone(s.objectives)], conditions: [...get().conditions, ...clone(s.conditions)], unlockRules: [...get().unlockRules, ...clone(s.unlockRules)] }); save();
+      const haveZones = new Set(get().zones.map((z) => z.id));
+      const missingZones = s.zones.filter((z) => !haveZones.has(z.id));
+      if (missingZones.length === 0) return;
+      const union = <T extends { id: string }>(cur: T[], seed: T[]): T[] => {
+        const have = new Set(cur.map((x) => x.id));
+        return [...cur, ...clone(seed.filter((x) => !have.has(x.id)))];
+      };
+      set({
+        zones: [...get().zones, ...clone(missingZones)],
+        segments: union(get().segments, s.segments),
+        objectives: union(get().objectives, s.objectives),
+        conditions: union(get().conditions, s.conditions),
+        unlockRules: union(get().unlockRules, s.unlockRules),
+      }); save();
     },
     reset: () => { const s = clone(MISSION_ZONE_SEED); set({ ...s }); save(); },
   };
