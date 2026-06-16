@@ -15,6 +15,8 @@ import { useEditorSupplyStationStore } from '../../stores/editorSupplyStationSto
 import { useEditorObstacleStore } from '../../stores/editorObstacleStore';
 import { useEditorIncidentTemplateStore } from '../../stores/editorIncidentTemplateStore';
 import { useEditorRescueTemplateStore } from '../../stores/editorRescueTemplateStore';
+import { useEditorCoopStore } from '../../stores/editorCoopStore';
+import { useEditorNpcReactionStore } from '../../stores/editorNpcReactionStore';
 import { seedPoliWorld } from './seedPoliWorld';
 import { seedWorld } from './seedWorld';
 import { bootReactionEngine } from '../collision/reactionEngine';
@@ -42,6 +44,8 @@ export const PoliSystemBoot = () => {
     useEditorObstacleStore.getState().mergeMissingFromSeed();
     useEditorIncidentTemplateStore.getState().mergeMissingFromSeed();
     useEditorRescueTemplateStore.getState().mergeMissingFromSeed();
+    useEditorCoopStore.getState().mergeMissingFromSeed();
+    useEditorNpcReactionStore.getState().mergeMissingFromSeed();
     seedPoliWorld();
     seedWorld();
     bootReactionEngine(); // Phase C — collision reaction rules live in Play Mode

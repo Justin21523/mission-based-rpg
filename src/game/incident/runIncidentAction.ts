@@ -1,7 +1,6 @@
 import type { IncidentAction } from '../../types/trafficIncident';
-import { useIncidentScenarioStore, type SpawnedEntity } from '../../stores/incidentScenarioStore';
+import { useIncidentScenarioStore, getScenarioDef, type SpawnedEntity } from '../../stores/incidentScenarioStore';
 import { useFlagStore } from '../../stores/flagStore';
-import { getScenarios } from '../../stores/editorTrafficScenarioStore';
 import { useIncidentFollowerStore, countIncidentFollowers } from '../../stores/incidentFollowerStore';
 import type { PathFollowerDef } from '../../types/pathFollower';
 import { setPathBlocked, addBlocker } from '../path/pathBlocks';
@@ -88,10 +87,11 @@ export function runIncidentAction(action: IncidentAction, instanceId: string): v
     case 'npcReaction': {
       addBlocker(`${instanceId}#blk`, inst.areaId, inst.position[0], inst.position[2]);
       // Make nearby NPCs visibly react. Gather radius scales with the scenario's onlooker count / severity.
-      const scn = getScenarios().find((s) => s.id === inst.scenarioId);
+      // The source carries the incident's reaction + category so each NPC can resolve its OWN reaction by archetype.
+      const scn = getScenarioDef(inst.scenarioId);
       const onlookers = scn?.onlookerCount ?? scn?.severity ?? 1;
       const mode = reactionModeFor(action.reaction);
-      if (mode) addReactionSource(`${instanceId}#react#${action.reaction}`, instanceId, inst.areaId, inst.position[0], inst.position[2], mode, 8 + onlookers * 2);
+      if (mode) addReactionSource(`${instanceId}#react#${action.reaction}`, instanceId, inst.areaId, inst.position[0], inst.position[2], mode, 8 + onlookers * 2, action.reaction, scn?.category);
       emitGameEvent({ kind: 'npcReaction', payload: action.reaction, x: inst.position[0], y: inst.position[1], z: inst.position[2] });
       return;
     }

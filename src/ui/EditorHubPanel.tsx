@@ -78,8 +78,8 @@ const TAB_DOMAINS: Partial<Record<Tab, string[]>> = {
   license: ['editorLicense'],
   research: ['editorResearch'],
   tracks: ['editorPath', 'editorBoostPad', 'editorSurface', 'editorPathFollower'],
-  combat: ['editorEnemy', 'editorSkill', 'editorDefense', 'editorZone', 'editorSupplyStation', 'editorObstacle'],
-  reactions: ['editorCollision', 'editorAnimation'],
+  combat: ['editorEnemy', 'editorSkill', 'editorDefense', 'editorZone', 'editorSupplyStation', 'editorObstacle', 'editorCoop'],
+  reactions: ['editorCollision', 'editorAnimation', 'editorNpcReaction'],
   gxform: ['editorTransformation'],
 };
 

@@ -11,10 +11,14 @@ import { Field, inp, lbl, Check, csv, parseCsv, usePathOptions, useAnimationOpti
 import { focusCameraOn } from '../../game/edit/cameraFocus';
 import { IdSelect } from './idPickers';
 import { ActionEditor } from './ActionEditor';
+import { useEditorNpcReactionStore } from '../../stores/editorNpcReactionStore';
+import { NPC_TYPES, type NpcType } from '../../types/editorNPC';
+import { INCIDENT_REACTIONS, INCIDENT_CATEGORIES, type IncidentReaction, type IncidentCategory } from '../../types/trafficIncident';
+import type { NpcReactionRule } from '../../types/npcReaction';
 
 // 💥 Reactions tab — authoring for the collision-reaction systems (Rules · Objects · Animation mapping). Pure
 // data editing; the reaction engine + CollisionTestLayer read the same stores. 🎯 focuses an object's 3D handle.
-type Section = 'rules' | 'objects' | 'animations';
+type Section = 'rules' | 'objects' | 'animations' | 'npcProfiles';
 const focus = (key: string, pos?: [number, number, number]) => {
   useWorldSelectStore.getState().select(key);
   if (pos) focusCameraOn(pos[0], pos[1], pos[2]);
@@ -44,13 +48,13 @@ export const ReactionsEditorTab = () => {
   return (
     <div className="space-y-3 text-xs">
       <div className="flex gap-1">
-        {(['rules', 'objects', 'animations'] as Section[]).map((s) => (
+        {(['rules', 'objects', 'animations', 'npcProfiles'] as Section[]).map((s) => (
           <button key={s} onClick={() => setSection(s)} className={`rounded px-2.5 py-1 text-[11px] font-semibold ${section === s ? 'bg-violet-600/30 text-violet-100' : 'bg-slate-800/60 text-slate-300 hover:bg-slate-800'}`}>
-            {s === 'rules' ? '⚙ Rules' : s === 'objects' ? '🧱 Objects' : '🎞 Animations'}
+            {s === 'rules' ? '⚙ Rules' : s === 'objects' ? '🧱 Objects' : s === 'animations' ? '🎞 Animations' : '🧑 NPC Profiles'}
           </button>
         ))}
       </div>
-      {section === 'rules' ? <RulesSection /> : section === 'objects' ? <ObjectsSection /> : <AnimationsSection />}
+      {section === 'rules' ? <RulesSection /> : section === 'objects' ? <ObjectsSection /> : section === 'animations' ? <AnimationsSection /> : <NpcProfilesSection />}
     </div>
   );
 };
@@ -215,6 +219,61 @@ const AnimationsSection = () => {
           </div>
         </div>
       ))}
+    </div>
+  );
+};
+
+// ── NPC Reaction Profiles (per-archetype reaction selection) ──────────────────
+const NpcProfilesSection = () => {
+  const profiles = useEditorNpcReactionStore((s) => s.profiles);
+  const st = useEditorNpcReactionStore.getState();
+  const setRules = (id: string, rules: NpcReactionRule[]) => st.updateProfile(id, { rules });
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between rounded-lg border border-slate-700/60 bg-slate-900/40 px-2 py-1.5">
+        <span className={lbl}>🧑 NPC Reaction Profiles ({profiles.length})</span>
+        <button onClick={() => st.addProfile()} className="rounded bg-emerald-700/30 px-2 py-0.5 text-[11px] text-emerald-100 hover:bg-emerald-700/50">➕ profile</button>
+      </div>
+      {profiles.map((pr) => {
+        const rules = pr.rules ?? [];
+        const setRule = (i: number, patch: Partial<NpcReactionRule>) => setRules(pr.id, rules.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+        return (
+          <div key={pr.id} className="space-y-1.5 rounded-lg border border-slate-700/60 bg-slate-900/40 p-2">
+            <div className="flex items-center gap-1.5">
+              <input value={pr.name} onChange={(e) => st.updateProfile(pr.id, { name: e.target.value })} className={inp + ' flex-1'} placeholder="profile name" />
+              <button onClick={() => st.removeProfile(pr.id)} className="rounded px-1 text-[11px] text-rose-400 hover:bg-slate-800">🗑</button>
+            </div>
+            <Field label="applies to archetypes">
+              <MultiToggle all={NPC_TYPES} value={pr.appliesToNpcTypes ?? []} onChange={(v) => st.updateProfile(pr.id, { appliesToNpcTypes: v as NpcType[] })} />
+            </Field>
+            <Field label="applies to tags (any)"><input value={csv(pr.appliesToTags ?? [])} onChange={(e) => st.updateProfile(pr.id, { appliesToTags: parseCsv(e.target.value) })} className={inp} placeholder="(none)" /></Field>
+            <Field label="default reaction">
+              <select value={pr.defaultReaction} onChange={(e) => st.updateProfile(pr.id, { defaultReaction: e.target.value as IncidentReaction })} className={inp}>
+                {INCIDENT_REACTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
+            </Field>
+            <div className="rounded border border-slate-700/50 bg-slate-900/50 p-1.5">
+              <div className="flex items-center justify-between"><span className={lbl}>rules ({rules.length}) — first match wins</span>
+                <button onClick={() => setRules(pr.id, [...rules, { reaction: 'stopAndLook' }])} className="rounded bg-sky-700/30 px-1.5 text-[11px] text-sky-100 hover:bg-sky-700/50">➕ rule</button></div>
+              {rules.map((r, i) => (
+                <div key={i} className="mt-1 flex flex-wrap items-center gap-1">
+                  <select value={r.reaction} onChange={(e) => setRule(i, { reaction: e.target.value as IncidentReaction })} className={inp + ' w-28'}>
+                    {INCIDENT_REACTIONS.map((x) => <option key={x} value={x}>{x}</option>)}
+                  </select>
+                  <input type="number" step={1} title="max distance" placeholder="max dist" value={r.maxDistance ?? ''} className={inp + ' w-20'} onChange={(e) => setRule(i, { maxDistance: e.target.value === '' ? undefined : num(e.target.value) })} />
+                  <select title="incident category (optional)" value={(r.incidentCategories ?? [])[0] ?? ''} onChange={(e) => setRule(i, { incidentCategories: e.target.value ? [e.target.value as IncidentCategory] : undefined })} className={inp + ' w-24'}>
+                    <option value="">(any cat)</option>
+                    {INCIDENT_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <input title="requires capability" placeholder="capability" value={r.requiresCapability ?? ''} className={inp + ' w-24'} onChange={(e) => setRule(i, { requiresCapability: e.target.value || undefined })} />
+                  <button onClick={() => setRules(pr.id, rules.filter((_, j) => j !== i))} className="rounded px-1 text-[11px] text-rose-400 hover:bg-slate-800">🗑</button>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+      <div className="text-[9px] text-slate-500">When an incident fires an npcReaction, each nearby NPC matching a profile picks its own reaction (rules top-down by distance / category / capability), else the incident's default. Capability is implied by archetype (medic→medical, engineer→engineering, officer/guard/guide/trainer→rescue) or NPC tags.</div>
     </div>
   );
 };

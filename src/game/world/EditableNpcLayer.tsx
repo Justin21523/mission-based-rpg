@@ -12,7 +12,8 @@ import { useWorldClockStore } from '../../stores/worldClockStore';
 import { useInteractionStore } from '../../stores/interactionStore';
 import { useIncidentStore } from '../../stores/incidentStore';
 import { useEditorRandomEventStore } from '../../stores/editorRandomEventStore';
-import { nearestReaction } from '../incident/reactionField';
+import { nearestReaction, reactionModeFor } from '../incident/reactionField';
+import { resolveReaction } from '../incident/npcReactionResolver';
 import { useMergedTransform, useIsDeleted } from '../../stores/sceneEditStore';
 import { useAnimClipStore } from '../../stores/animClipStore';
 import { resolveModelAsset } from '../../stores/modelStudioStore';
@@ -199,9 +200,13 @@ const MovingNpc = ({ npc, start, scale }: { npc: EditorNpc; start: Vec3; scale: 
       const rs = nearestReaction(npc.areaId, p.x, p.z);
       if (rs) {
         reacting = true;
+        // This NPC picks its OWN reaction from its profile (archetype/distance/category); falls back to the
+        // incident's default reaction when no profile matches.
+        const reaction = resolveReaction({ npcType: npc.npcType, tags: npc.tags }, { category: rs.category, distance: rs.d }) ?? rs.reaction;
+        const mode = reactionModeFor(reaction) ?? rs.mode;
         faceYaw = Math.atan2(rs.x - p.x, rs.z - p.z);
-        if (rs.mode === 'approach') { if (rs.d > 2.4) _target.set(rs.x, p.y, rs.z); else _target.copy(p); }
-        else if (rs.mode === 'flee') { const len = rs.d || 1; _target.set(p.x - (rs.x - p.x) / len * 3, p.y, p.z - (rs.z - p.z) / len * 3); }
+        if (mode === 'approach') { if (rs.d > 2.4) _target.set(rs.x, p.y, rs.z); else _target.copy(p); }
+        else if (mode === 'flee') { const len = rs.d || 1; _target.set(p.x - (rs.x - p.x) / len * 3, p.y, p.z - (rs.z - p.z) / len * 3); }
         else _target.copy(p); // watch
       }
     }

@@ -32,6 +32,8 @@ import { useEditorSupplyStationStore } from '../../stores/editorSupplyStationSto
 import { useEditorObstacleStore } from '../../stores/editorObstacleStore';
 import { useEditorIncidentTemplateStore } from '../../stores/editorIncidentTemplateStore';
 import { useEditorRescueTemplateStore } from '../../stores/editorRescueTemplateStore';
+import { useEditorCoopStore } from '../../stores/editorCoopStore';
+import { useEditorNpcReactionStore } from '../../stores/editorNpcReactionStore';
 import { ABILITY_TYPES } from '../../types/character';
 import { COLLECTIBLE_SHAPES } from '../../types/collectible';
 import { useRescueLicenseStore } from '../../stores/rescueLicenseStore';
@@ -57,7 +59,7 @@ export const EDITOR_STORES: { subscribe: (cb: () => void) => () => void }[] = [
   useEditorCollisionStore, useEditorAnimationStore, useEditorSurfaceStore, useEditorPathFollowerStore,
   useEditorTrafficScenarioStore, useEditorEnemyStore, useEditorSkillStore, useEditorDefenseStore,
   useEditorZoneStore, useEditorSupplyStationStore, useEditorObstacleStore, useEditorIncidentTemplateStore,
-  useEditorRescueTemplateStore,
+  useEditorRescueTemplateStore, useEditorCoopStore, useEditorNpcReactionStore,
 ];
 
 // Kit — a single registry describing every editable content domain (each backed by its own store) with
@@ -328,6 +330,22 @@ export const EDITOR_CONTENT_DOMAINS: EditorContentDomain[] = [
     deserialize: (data) => { if (isObj(data)) useEditorRescueTemplateStore.getState().importState(data as never); },
     clear: () => useEditorRescueTemplateStore.getState().reset(),
     summary: () => `${useEditorRescueTemplateStore.getState().templates.length} rescue templates`,
+  },
+  {
+    id: 'editorCoop',
+    label: 'Co-op Skills',
+    serialize: () => ({ skills: useEditorCoopStore.getState().skills }),
+    deserialize: (data) => { if (isObj(data)) useEditorCoopStore.getState().importState(data as never); },
+    clear: () => useEditorCoopStore.getState().reset(),
+    summary: () => `${useEditorCoopStore.getState().skills.length} co-op skills`,
+  },
+  {
+    id: 'editorNpcReaction',
+    label: 'NPC Reaction Profiles',
+    serialize: () => ({ profiles: useEditorNpcReactionStore.getState().profiles }),
+    deserialize: (data) => { if (isObj(data)) useEditorNpcReactionStore.getState().importState(data as never); },
+    clear: () => useEditorNpcReactionStore.getState().reset(),
+    summary: () => `${useEditorNpcReactionStore.getState().profiles.length} NPC reaction profiles`,
   },
   {
     id: 'editorCollectible',
